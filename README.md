@@ -1,7 +1,7 @@
 # ✈️ SkyTeam Deal Hunter
 
 Chasseur de bons plans pour un membre **Flying Blue** basé à **Londres**, 100 % gratuit.
-Il tourne tout seul 4 fois par jour sur GitHub Actions et t'envoie sur **Telegram** (ou par e-mail)
+Il tourne tout seul 3 fois par jour sur GitHub Actions et t'envoie sur **Telegram** (ou par e-mail)
 les meilleurs aller-retours en miles ou en cash, les grosses baisses de prix et les erreurs de prix probables.
 
 Inspiré de [borski/travel-hacking-toolkit](https://github.com/borski/travel-hacking-toolkit) (MIT), qui est un
@@ -13,7 +13,7 @@ assistant conversationnel. Ce projet, lui, **scanne en continu** et règle le pr
 | Module | Source (gratuite) | Ce que ça donne |
 |---|---|---|
 | **Scanner miles** | serveur MCP public de [seats.aero](https://seats.aero/mcp) (anonyme) | Places en miles **dans les deux sens** (Londres → 67 villes et 67 villes → Londres) pour Flying Blue, plus Delta, SAS, Virgin Atlantic et Aeroméxico comme « signaux ». Jusqu'à 100 aéroports par requête. |
-| **Scanner cash** | serveur MCP de [Kiwi.com](https://mcp.kiwi.com) | Prix cash aller simple ville par ville, dans les deux sens, filtrés sur les jours de la semaine qui t'intéressent. |
+| **Scanner cash** | serveurs MCP de [Skiplagged](https://mcp.skiplagged.com/mcp) (principal) et [Kiwi.com](https://mcp.kiwi.com) (secours) | Prix cash aller simple le plus bas **pour chaque jour**, ville par ville, dans les deux sens. Kiwi bloque souvent les serveurs GitHub : il est alors coupé automatiquement. |
 | **Positionnement** | les deux | Billet cash Londres → Amsterdam/Paris/Bruxelles/Düsseldorf, puis miles depuis le hub. Ça évite la taxe britannique APD : Londres → New York coûte ~320 € de taxes en Flying Blue, contre ~210 € depuis Bruxelles. |
 | **Optimiseur aller-retour** | — | Combine aller et retour selon tes contraintes (ex. aller jeudi/vendredi, retour dimanche/lundi, 2 à 4 nuits), en mixant cash et miles et en autorisant l'open-jaw (retour depuis une ville proche). Deux classements : **100 % miles Flying Blue** et **meilleur mix cash + miles**. |
 | **Détecteur d'anomalies** | historique local (SQLite) | Compare chaque prix à la médiane de la route : « Promo Reward probable » (Flying Blue −40 %), « grosse baisse », « erreur de prix probable » (−65 %), plus des seuils absolus. |
@@ -29,7 +29,7 @@ Le rapport indique aussi la valeur obtenue pour chaque mile par rapport au bille
 - **Toujours vérifier avant de transférer des points.** Une place affichée peut avoir disparu (« phantom availability »). Vérifie sur airfrance.fr/klm.com, mets en attente (Flying Blue : jusqu'à 3 jours par téléphone), *puis* transfère. Avec une Amex française le ratio est **5:4** (déjà pris en compte).
 - **Promo Rewards** : la page Flying Blue bloque les robots. Elles sont donc détectées *indirectement*, par la chute du prix en miles d'une route par rapport à son historique. Il faut ~4 jours d'historique avant les premières détections.
 - **Secret Flying** est derrière Cloudflare : non utilisé.
-- **Cash Kiwi** : 15 résultats par requête, donc ce sont les moins chers de chaque fenêtre de 15 jours, pas forcément tous les jours. Prix low-cost sans bagage cabine garanti.
+- **Cash** : Skiplagged donne le prix le plus bas de chaque jour mais sans horaires (le positionnement se fait alors la veille). Il limite à ~12 requêtes/minute, d'où ~11 minutes de scan. Prix low-cost sans bagage cabine garanti.
 - **Positionnement / open-jaw** = billets séparés : aucune protection en cas de retard. Une marge de 4 h minimum est imposée.
 
 ## Mise en route (10 minutes)
@@ -40,7 +40,7 @@ Le rapport indique aussi la valeur obtenue pour chaque mile par rapport au bille
 3. Ouvre `https://api.telegram.org/bot<TOKEN>/getUpdates` dans ton navigateur : ton **chat id** est dans `"chat":{"id":...}`.
 
 ### 2. Mettre le projet sur GitHub
-Crée un dépôt **privé** (les minutes GitHub Actions gratuites suffisent : ~4 × 3 min par jour), pousse ce dossier, puis dans
+Crée un dépôt **privé** (les minutes GitHub Actions gratuites suffisent : ~3 × 15 min par jour), pousse ce dossier, puis dans
 **Settings → Secrets and variables → Actions** ajoute :
 
 | Secret | Obligatoire | Valeur |
@@ -50,7 +50,7 @@ Crée un dépôt **privé** (les minutes GitHub Actions gratuites suffisent : ~4
 | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `ALERT_EMAIL_TO` | non | pour l'e-mail, ex. `smtp.gmail.com` + un mot de passe d'application Gmail |
 
 ### 3. Lancer
-Onglet **Actions → Deal scan → Run workflow**. Ensuite il tourne seul à 5h23, 11h23, 17h23 et 22h23 UTC.
+Onglet **Actions → Deal scan → Run workflow**. Ensuite il tourne seul à 6h23, 13h23 et 20h23 UTC.
 Le dernier rapport complet est dans [`reports/latest.md`](reports/latest.md) et dans le résumé de chaque exécution.
 
 ## Personnaliser : `config.toml`

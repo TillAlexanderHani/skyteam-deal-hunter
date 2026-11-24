@@ -33,6 +33,10 @@ CAD = 0.66
 
 [cash]
 enabled = true
+# skiplagged : 1 requête par route = prix le plus bas de chaque jour (sans horaires).
+# kiwi : horaires et liens précis, mais bloque souvent les serveurs GitHub (coupé auto après 3 échecs).
+sources = ["skiplagged", "kiwi"]
+skiplagged_interval_s = 5.0      # Skiplagged accepte ~12 requêtes/minute (au-delà : blocage 1 min)
 window_days = 15                 # Kiwi renvoie 15 résultats par requête : on découpe l'horizon
 workers = 4
 max_stops = 1

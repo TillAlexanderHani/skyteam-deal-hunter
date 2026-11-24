@@ -2,8 +2,9 @@ name: Deal scan
 
 on:
   schedule:
-    # 4 scans par jour (heures UTC). Minute « 23 » pour éviter la cohue de :00 sur GitHub.
-    - cron: "23 5,11,17,22 * * *"
+    # 3 scans par jour (heures UTC). Minute « 23 » pour éviter la cohue de :00 sur GitHub.
+    # ~15 min par scan, soit ~1 400 min/mois : sous les 2 000 min gratuites d'un dépôt privé.
+    - cron: "23 6,13,20 * * *"
   workflow_dispatch:
     inputs:
       all:

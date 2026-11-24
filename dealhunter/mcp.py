@@ -59,6 +59,19 @@ class MCPClient:
                 if "error" in msg:
                     raise MCPError(f"{method}: {msg['error']}")
                 return msg["result"]
+            except requests.HTTPError as e:
+                last = e
+                code = e.response.status_code if e.response is not None else 0
+                if code == 429:  # rate limited: honour Retry-After (capped)
+                    try:
+                        wait = float(e.response.headers.get("Retry-After", 10))
+                    except ValueError:
+                        wait = 10
+                    time.sleep(min(max(wait, 2), 30))
+                    continue
+                if 400 <= code < 500:
+                    break  # blocked / bad request: retrying will not help
+                time.sleep(2 * (attempt + 1))
             except (requests.RequestException, MCPError) as e:
                 last = e
                 time.sleep(2 * (attempt + 1))

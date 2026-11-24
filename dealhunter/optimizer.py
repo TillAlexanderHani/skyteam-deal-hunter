@@ -67,16 +67,21 @@ class Optimizer:
             for c in pos_cash.get(hub, []):
                 if outbound:
                     arr, dep = _ts(c.arrives), _ts(a.departs)
-                    ok = arr and dep and arr + gap <= dep and (dep - arr) <= dt.timedelta(hours=36)
+                    timed = arr and dep and len(c.arrives) >= 16
+                    ok = (arr + gap <= dep <= arr + dt.timedelta(hours=36)) if timed \
+                        else c.date == a.date - dt.timedelta(days=1)   # no times: fly the day before
                 else:
                     arr, dep = _ts(a.arrives), _ts(c.departs)
-                    ok = arr and dep and arr + gap <= dep and (dep - arr) <= dt.timedelta(hours=36)
+                    timed = arr and dep and len(c.departs) >= 16
+                    ok = (arr + gap <= dep <= arr + dt.timedelta(hours=36)) if timed \
+                        else c.date == a.date + dt.timedelta(days=1)   # no times: fly the day after
                 if ok and (best is None or c.taxes_eur < best.taxes_eur):
                     best = c
             if best:
                 chain = [best, a] if outbound else [a, best]
-                note = (f"Positionnement : billet séparé {best.origin}→{best.dest} "
-                        f"(prévois une marge, pas de protection en cas de retard)")
+                when = "" if len(best.departs) >= 16 else (" la veille" if outbound else " le lendemain")
+                note = (f"Positionnement : billet séparé {best.origin_city}→{best.dest_city}{when} "
+                        f"(pas de protection en cas de retard)")
                 key_date = chain[0].date
                 res[city][key_date].append((self.cost(a) + best.taxes_eur, chain, [note]))
 

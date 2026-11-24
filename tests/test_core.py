@@ -166,3 +166,32 @@ class ConfigTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ResilienceTest(unittest.TestCase):
+    def test_breaker_opens_only_without_success(self):
+        from dealhunter.skiplagged import Breaker
+        b = Breaker("x", limit=3)
+        for _ in range(3):
+            b.record(False)
+        self.assertTrue(b.open)
+        b2 = Breaker("y", limit=3)
+        b2.record(True)
+        for _ in range(5):
+            b2.record(False)
+        self.assertFalse(b2.open)
+
+    def test_positioning_with_date_only_cash_leg(self):
+        c = cfg()
+        d0 = dt.date(2027, 1, 5)
+        legs = [
+            Leg(kind="cash", program="cash", origin="LON", dest="AMS", origin_city="LON", dest_city="AMS",
+                date=d0 - dt.timedelta(days=1), taxes_eur=30),          # calendar leg, no times
+            Leg(kind="cash", program="cash", origin="LON", dest="AMS", origin_city="LON", dest_city="AMS",
+                date=d0, taxes_eur=5),                                   # same day, no times: rejected
+            leg("award", "AMS", "JFK", d0, "AMS", "NYC", miles=18750, eur=210),
+            leg("award", "JFK", "LHR", d0 + dt.timedelta(days=7), "NYC", "LON", miles=18750, eur=140),
+        ]
+        t = Optimizer(c).best_trips(legs, c.trips[1], mode="miles")[0]
+        self.assertEqual(t.out[0].taxes_eur, 30)
+        self.assertTrue(any("la veille" in n for n in t.notes))

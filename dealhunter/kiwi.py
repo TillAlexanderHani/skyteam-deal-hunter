@@ -3,14 +3,16 @@ from __future__ import annotations
 
 import datetime as dt
 import logging
+import os
 from concurrent.futures import ThreadPoolExecutor
 
 from .config import Config
 from .mcp import MCPClient, MCPError
 from .models import Leg
+from .skiplagged import Breaker
 
 log = logging.getLogger(__name__)
-URL = "https://mcp.kiwi.com"
+URL = os.getenv("KIWI_MCP_URL", "https://mcp.kiwi.com")
 
 
 def _kiwi_days(days: list[int]) -> str:
@@ -23,6 +25,7 @@ class Kiwi:
         self.cfg = cfg
         self.calls = 0
         self.errors = 0
+        self.breaker = Breaker("kiwi")
 
     def _one(self, client: MCPClient, src: str, dst: str, start: dt.date, end: dt.date,
              days: list[int] | None) -> list[Leg]:
@@ -35,13 +38,17 @@ class Kiwi:
         }
         if days and len(set(days)) < 7:
             args["fly_days"] = _kiwi_days(days)
+        if self.breaker.open:
+            return []
         self.calls += 1
         try:
             res = client.call("search-flight", args)
         except MCPError as e:
             self.errors += 1
-            log.warning("kiwi %s->%s failed: %s", src, dst, e)
+            self.breaker.record(False)
+            log.debug("kiwi %s->%s failed: %s", src, dst, e)
             return []
+        self.breaker.record(True)
         if not isinstance(res, dict):
             return []
         legs = []
@@ -81,7 +88,12 @@ class Kiwi:
         chunks = [jobs[i::workers] for i in range(workers)]
 
         def run(chunk):
-            client = MCPClient(URL)
+            try:
+                client = MCPClient(URL, retries=1)
+            except MCPError as e:
+                self.breaker.record(False)
+                log.debug("kiwi init failed: %s", e)
+                return []
             out = []
             for j in chunk:
                 out += self._one(client, *j)

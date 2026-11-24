@@ -6,6 +6,7 @@ import datetime as dt
 import logging
 import os
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 
 from . import anomaly, feeds, notify, report
 from .config import ROOT, Config
@@ -13,6 +14,7 @@ from .kiwi import Kiwi
 from .models import Leg
 from .optimizer import Optimizer
 from .seats import SeatsAero
+from .skiplagged import Skiplagged
 from .store import Store
 
 log = logging.getLogger("dealhunter")
@@ -78,11 +80,24 @@ def main(argv: list[str] | None = None) -> int:
     now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
 
     sa = SeatsAero(cfg)
-    legs = scan_awards(cfg, sa)
-    kiwi = None
-    if cfg.cash.get("enabled", True) and not args.no_cash:
-        kiwi = Kiwi(cfg)
-        legs += kiwi.scan(cash_pairs(cfg))
+    cash_calls: dict[str, int] = {}
+
+    def scan_cash() -> list[Leg]:
+        out: list[Leg] = []
+        if not cfg.cash.get("enabled", True) or args.no_cash:
+            return out
+        pairs = cash_pairs(cfg)
+        for name in cfg.cash.get("sources", ["skiplagged", "kiwi"]):
+            src = Skiplagged(cfg) if name == "skiplagged" else Kiwi(cfg)
+            out += src.scan(pairs)
+            cash_calls[name] = src.calls
+        return out
+
+    # Awards (seats.aero) and cash (rate-limited Skiplagged) run side by side.
+    with ThreadPoolExecutor(max_workers=2) as ex:
+        f_cash = ex.submit(scan_cash)
+        legs = scan_awards(cfg, sa)
+        legs += f_cash.result()
 
     feed_items = []
     if cfg.feeds.get("enabled") and not args.no_feeds:
@@ -101,7 +116,7 @@ def main(argv: list[str] | None = None) -> int:
         trips[f"{t.name} — meilleur mix cash + miles"] = opt.best_trips(legs, t, top=top, mode="mixed")
     signals = sorted((l for l in legs if l.kind == "award" and l.program in cfg.miles.get("signals", [])
                       and cfg.home in (l.origin_city, l.dest_city)), key=lambda l: (l.miles, l.taxes_eur))
-    stats = {"seats.aero": sa.calls, "kiwi": kiwi.calls if kiwi else 0, "legs": len(legs)}
+    stats = {"seats.aero": sa.calls, **cash_calls, "legs": len(legs)}
 
     md = report.markdown(cfg, now, trips, anomalies, signals, feed_items, legs, stats)
     os.makedirs(os.path.dirname(args.report), exist_ok=True)
