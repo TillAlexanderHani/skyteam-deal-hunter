@@ -1,0 +1,102 @@
+# SkyTeam Deal Hunter — configuration
+# Tout ce qui est ici est modifiable. Les prix sont en euros, par passager, aller simple.
+
+[general]
+home = "LON"                     # ta ville de base (code ville, voir [metros])
+cabin = "economy"                # economy | premium | business | first
+currency = "EUR"
+horizon_days = 59                # seats.aero gratuit : 60 jours maximum
+history_days = 45                # durée de conservation de l'historique des prix
+
+[miles]
+# Programmes dont tu peux VRAIMENT dépenser les miles (utilisés par l'optimiseur).
+redeemable = ["flyingblue"]
+# Programmes scannés comme « signaux » : un siège SkyTeam visible chez eux est
+# souvent aussi réservable avec Flying Blue. Ils apparaissent dans le rapport, pas dans l'optimiseur.
+signals = ["delta", "eurobonus", "virginatlantic", "aeromexico"]
+# Valeur que tu donnes à 1 mile, en euros. Sert à comparer cash et miles.
+value_eur = { flyingblue = 0.011, delta = 0.010, eurobonus = 0.009, virginatlantic = 0.010, aeromexico = 0.006 }
+# Ratio de transfert de tes points de carte vers le programme (Amex France -> Flying Blue = 5:4).
+transfer_ratio = { flyingblue = 0.8 }
+max_stops = 1
+max_pages = 40                   # pages de 50 résultats par requête seats.aero
+
+[fx]                             # conversion vers l'euro (approximative, à ajuster)
+USD = 0.91
+GBP = 1.17
+EUR = 1.0
+CHF = 1.06
+DKK = 0.134
+SEK = 0.087
+NOK = 0.085
+CAD = 0.66
+
+[cash]
+enabled = true
+window_days = 15                 # Kiwi renvoie 15 résultats par requête : on découpe l'horizon
+workers = 4
+max_stops = 1
+
+[alerts]
+top_trips = 6                    # nombre de voyages envoyés par profil
+min_improvement_pct = 10         # ne renvoie un voyage déjà signalé que s'il baisse d'au moins X %
+resend_after_days = 7
+# Seuils absolus (alerte même sans historique)
+award_max_miles = { flyingblue = 6000 }
+cash_max_eur = 12               # un vol à moins de 12 € déclenche une alerte
+# Détection d'anomalie : prix < médiane de la route * (1 - drop)
+drop_pct = 40
+error_fare_pct = 65              # baisse >= 65 % : « erreur de prix probable »
+min_history_runs = 4
+
+[feeds]
+enabled = true
+urls = ["https://www.fly4free.com/feed/"]
+keywords = ["london", "uk", "united kingdom", "error fare", "mistake fare", "flying blue", "air france", "klm", "skyteam", "delta"]
+
+# ----------------------------------------------------------------------------
+# Profils de voyage. Ajoute autant de [[trip]] que tu veux.
+# out_days / back_days : 0=lundi ... 6=dimanche
+# openjaw_km : rentrer d'une autre ville que celle d'arrivée (0 = désactivé)
+# ----------------------------------------------------------------------------
+
+[[trip]]
+name = "Week-end Europe"
+destinations = ["AMS", "PAR", "NCE", "MRS", "LYS", "TLS", "BOD", "ROM", "MIL", "VCE", "NAP", "FLR", "BLQ",
+                "MAD", "BCN", "AGP", "PMI", "VLC", "SVQ", "LIS", "OPO", "FAO", "ATH", "PRG", "BUD",
+                "WAW", "KRK", "VIE", "CPH", "OSL", "STO", "HEL", "BER", "MUC", "FRA", "GVA", "ZRH",
+                "BRU", "DUB", "EDI", "KEF", "IST", "SPU", "DBV", "RAK", "TLV"]
+out_days = [3, 4]                # jeudi, vendredi
+back_days = [6, 0]               # dimanche, lundi
+min_nights = 2
+max_nights = 4
+openjaw_km = 350
+
+[[trip]]
+name = "Long-courrier (positionnement)"
+destinations = ["NYC", "BOS", "ATL", "MIA", "LAX", "YUL", "CUN", "PUJ", "PTP", "FDF", "DXB", "BKK",
+                "SIN", "TYO", "SEL", "MLE", "RUN", "NBO", "CPT", "SAO", "MEX"]
+out_days = [0, 1, 2, 3, 4, 5, 6]
+back_days = [0, 1, 2, 3, 4, 5, 6]
+min_nights = 5
+max_nights = 16
+openjaw_km = 0
+# Hubs de positionnement : billet cash Londres -> hub, puis miles depuis le hub
+# (évite la taxe britannique APD sur le long-courrier au départ de Londres).
+positioning_hubs = ["AMS", "PAR", "BRU", "DUS"]
+min_connection_hours = 4
+
+# Regroupement d'aéroports par ville (code ville -> aéroports).
+[metros]
+LON = ["LHR", "LGW", "LCY", "STN", "LTN", "SEN"]
+PAR = ["CDG", "ORY"]
+ROM = ["FCO", "CIA"]
+MIL = ["MXP", "LIN", "BGY"]
+STO = ["ARN", "BMA"]
+BER = ["BER"]
+NYC = ["JFK", "EWR", "LGA"]
+TYO = ["HND", "NRT"]
+SEL = ["ICN", "GMP"]
+SAO = ["GRU", "CGH"]
+BRU = ["BRU", "CRL"]
+OSL = ["OSL"]
