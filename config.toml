@@ -1,106 +1,112 @@
 # SkyTeam Deal Hunter — configuration
-# Tout ce qui est ici est modifiable. Les prix sont en euros, par passager, aller simple.
+# Prix en euros, par personne.
 
 [general]
-home = "LON"                     # ta ville de base (code ville, voir [metros])
-cabin = "economy"                # economy | premium | business | first
-currency = "EUR"
-horizon_days = 59                # seats.aero gratuit : 60 jours maximum
-history_days = 45                # durée de conservation de l'historique des prix
+home = "LON"                       # ta base
+nearby = ["PAR", "AMS"]            # départs alternatifs (Eurostar) pour les long-courriers en miles
+history_days = 60                  # durée de conservation de l'historique des prix
 
-[miles]
-# Programmes dont tu peux VRAIMENT dépenser les miles (utilisés par l'optimiseur).
-redeemable = ["flyingblue"]
-# Programmes scannés comme « signaux » : un siège SkyTeam visible chez eux est
-# souvent aussi réservable avec Flying Blue. Ils apparaissent dans le rapport, pas dans l'optimiseur.
-signals = ["delta", "eurobonus", "virginatlantic", "aeromexico"]
-# Valeur que tu donnes à 1 mile, en euros. Sert à comparer cash et miles.
-value_eur = { flyingblue = 0.011, delta = 0.010, eurobonus = 0.009, virginatlantic = 0.010, aeromexico = 0.006 }
-# Ratio de transfert de tes points de carte vers le programme (Amex France -> Flying Blue = 5:4).
-transfer_ratio = { flyingblue = 0.8 }
+# ---------------------------------------------------------------------------
+# 1. Anomalies Flying Blue (miles) — long-courrier, économie et business
+#    Données gratuites seats.aero : 60 jours maximum.
+# ---------------------------------------------------------------------------
+[awards]
+program = "flyingblue"
+cabins = ["economy", "business"]
 max_stops = 1
-max_pages = 40                   # pages de 50 résultats par requête seats.aero
+longhaul_min_km = 3000             # en dessous ce n'est pas un long-courrier
+network_hubs = ["CDG", "AMS", "LHR"]   # le réseau Flying Blue est découvert depuis ces aéroports
+chunk = 15                         # destinations par requête
+max_pages = 30
+workers = 6
+mile_value_eur = 0.011             # valeur d'un mile pour comparer cash et miles
+transfer_ratio = 0.8               # Amex France -> Flying Blue = 5:4
 
-[fx]                             # conversion vers l'euro (approximative, à ajuster)
+[awards.anomaly]
+# Prix / plancher habituel pour cette distance et cette cabine (calibré sur les prix réels).
+# 0.55 en business = au moins 45 % sous le plancher. Ex. Tahiti business à 60 000 miles = 0,47.
+max_ratio = { economy = 0.42, premium = 0.50, business = 0.55, first = 0.55 }
+# « Bon plan » (business/première seulement) : sous 0,65 du plancher ET au moins 2 fois moins cher
+# que les autres dates de la même route.
+good_deal_cabins = ["business", "first"]
+good_deal_max_ratio = 0.65
+good_deal_route_ratio = 0.50
+# Ou : prix / plancher habituel de CETTE route (historique) — dès 7 jours d'historique
+history_ratio = 0.65
+min_history_days = 7
+# Modèle de secours si trop peu de données (miles = a * km^b), calibré le 25/11/2026
+fallback_model = { economy = [433.8, 0.494], premium = [650.0, 0.50], business = [865.7, 0.520], first = [1300.0, 0.52] }
+
+# ---------------------------------------------------------------------------
+# 2. Prix cassés SkyTeam (cash, aller-retour) — jusqu'à 10 mois
+# ---------------------------------------------------------------------------
+[skyteam_cash]
+enabled = true
+origins = "LON,PAR"
+cabins = ["M", "C"]                # M = économie, C = business
+months_ahead = 10
+window_months = 2
+min_nights = 5
+max_nights = 21
+interval_s = 1.5
+rotate = 2                         # destinations réparties sur 2 jours (limite Kiwi)
+deal_ratio = 0.60                  # prix / prix habituel de la route
+error_ratio = 0.40                 # en dessous : « erreur de prix probable »
+destinations = ["NYC", "BOS", "ATL", "MIA", "LAX", "SFO", "SEA", "DTW", "MSP", "YUL", "YYZ", "YVR",
+                "MEX", "CUN", "PTP", "FDF", "PUJ", "HAV", "BOG", "LIM", "GRU", "EZE", "SCL",
+                "PPT", "RUN", "MRU", "CPT", "JNB", "NBO", "ZNZ", "DXB", "DEL", "BKK", "SIN",
+                "HKG", "TYO", "SEL", "SGN", "MLE", "SYD"]
+
+# Barème XP Flying Blue par trajet (à vérifier sur flyingblue.com)
+[xp]
+bands_miles = [2000, 3500, 5000]   # moyen-courrier < 2000 mi < long 1 < 3500 < long 2 < 5000 < long 3
+economy = [5, 8, 10, 12]
+premium = [10, 16, 20, 24]
+business = [15, 24, 30, 36]
+first = [20, 40, 50, 60]
+
+# ---------------------------------------------------------------------------
+# 3. Week-ends (aller-retour depuis Londres, cash ou miles)
+# ---------------------------------------------------------------------------
+[weekend]
+enabled = true
+horizon_days = 120
+out_days = [3, 4]                  # 0=lundi ... 6=dimanche : jeudi, vendredi
+back_days = [6, 0]                 # dimanche, lundi
+min_nights = 2
+max_nights = 3
+max_price_eur = 180                # au-delà ce n'est pas un « deal » week-end
+min_discount_pct = 30              # au moins 30 % sous le prix habituel de cette destination
+interval_s = 5.0                   # Skiplagged : ~12 requêtes/minute maximum
+destinations = ["AMS", "PAR", "NCE", "MRS", "LYS", "BOD", "ROM", "MIL", "VCE", "NAP", "FLR",
+                "MAD", "BCN", "AGP", "PMI", "SVQ", "LIS", "OPO", "FAO", "ATH", "PRG", "BUD",
+                "WAW", "KRK", "VIE", "CPH", "OSL", "STO", "BER", "MUC", "GVA", "ZRH",
+                "DUB", "EDI", "KEF", "IST", "SPU", "DBV", "MLA", "RAK"]
+
+# ---------------------------------------------------------------------------
+[digest]
+max_awards = 3
+max_cash = 3
+max_weekends = 3
+resend_after_days = 10
+min_improvement_pct = 10
+
+[fx]
 USD = 0.91
 GBP = 1.17
 EUR = 1.0
 CHF = 1.06
-DKK = 0.134
-SEK = 0.087
-NOK = 0.085
 CAD = 0.66
 
-[cash]
-enabled = true
-# skiplagged : 1 requête par route = prix le plus bas de chaque jour (sans horaires).
-# kiwi : horaires et liens précis, mais bloque souvent les serveurs GitHub (coupé auto après 3 échecs).
-sources = ["skiplagged", "kiwi"]
-skiplagged_interval_s = 5.0      # Skiplagged accepte ~12 requêtes/minute (au-delà : blocage 1 min)
-window_days = 15                 # Kiwi renvoie 15 résultats par requête : on découpe l'horizon
-workers = 4
-max_stops = 1
-
-[alerts]
-top_trips = 6                    # nombre de voyages envoyés par profil
-min_improvement_pct = 10         # ne renvoie un voyage déjà signalé que s'il baisse d'au moins X %
-resend_after_days = 7
-# Seuils absolus (alerte même sans historique)
-award_max_miles = { flyingblue = 6000 }
-cash_max_eur = 12               # un vol à moins de 12 € déclenche une alerte
-# Détection d'anomalie : prix < médiane de la route * (1 - drop)
-drop_pct = 40
-error_fare_pct = 65              # baisse >= 65 % : « erreur de prix probable »
-min_history_runs = 4
-
-[feeds]
-enabled = true
-urls = ["https://www.fly4free.com/feed/"]
-keywords = ["london", "uk", "united kingdom", "error fare", "mistake fare", "flying blue", "air france", "klm", "skyteam", "delta"]
-
-# ----------------------------------------------------------------------------
-# Profils de voyage. Ajoute autant de [[trip]] que tu veux.
-# out_days / back_days : 0=lundi ... 6=dimanche
-# openjaw_km : rentrer d'une autre ville que celle d'arrivée (0 = désactivé)
-# ----------------------------------------------------------------------------
-
-[[trip]]
-name = "Week-end Europe"
-destinations = ["AMS", "PAR", "NCE", "MRS", "LYS", "TLS", "BOD", "ROM", "MIL", "VCE", "NAP", "FLR", "BLQ",
-                "MAD", "BCN", "AGP", "PMI", "VLC", "SVQ", "LIS", "OPO", "FAO", "ATH", "PRG", "BUD",
-                "WAW", "KRK", "VIE", "CPH", "OSL", "STO", "HEL", "BER", "MUC", "FRA", "GVA", "ZRH",
-                "BRU", "DUB", "EDI", "KEF", "IST", "SPU", "DBV", "RAK", "TLV"]
-out_days = [3, 4]                # jeudi, vendredi
-back_days = [6, 0]               # dimanche, lundi
-min_nights = 2
-max_nights = 4
-openjaw_km = 350
-
-[[trip]]
-name = "Long-courrier (positionnement)"
-destinations = ["NYC", "BOS", "ATL", "MIA", "LAX", "YUL", "CUN", "PUJ", "PTP", "FDF", "DXB", "BKK",
-                "SIN", "TYO", "SEL", "MLE", "RUN", "NBO", "CPT", "SAO", "MEX"]
-out_days = [0, 1, 2, 3, 4, 5, 6]
-back_days = [0, 1, 2, 3, 4, 5, 6]
-min_nights = 5
-max_nights = 16
-openjaw_km = 0
-# Hubs de positionnement : billet cash Londres -> hub, puis miles depuis le hub
-# (évite la taxe britannique APD sur le long-courrier au départ de Londres).
-positioning_hubs = ["AMS", "PAR", "BRU", "DUS"]
-min_connection_hours = 4
-
-# Regroupement d'aéroports par ville (code ville -> aéroports).
 [metros]
 LON = ["LHR", "LGW", "LCY", "STN", "LTN", "SEN"]
 PAR = ["CDG", "ORY"]
 ROM = ["FCO", "CIA"]
 MIL = ["MXP", "LIN", "BGY"]
 STO = ["ARN", "BMA"]
-BER = ["BER"]
 NYC = ["JFK", "EWR", "LGA"]
+WAS = ["IAD", "DCA"]
 TYO = ["HND", "NRT"]
 SEL = ["ICN", "GMP"]
 SAO = ["GRU", "CGH"]
 BRU = ["BRU", "CRL"]
-OSL = ["OSL"]

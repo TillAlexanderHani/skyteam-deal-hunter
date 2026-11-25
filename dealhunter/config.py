@@ -4,8 +4,9 @@ import json
 import math
 import re
 import tomllib
-from dataclasses import dataclass, field
 from pathlib import Path
+
+from . import names
 
 ROOT = Path(__file__).resolve().parent.parent
 _AIRPORTS: dict | None = None
@@ -18,36 +19,30 @@ def airports() -> dict:
     return _AIRPORTS
 
 
-@dataclass
-class Trip:
-    name: str
-    destinations: list[str]
-    out_days: list[int]
-    back_days: list[int]
-    min_nights: int
-    max_nights: int
-    openjaw_km: float = 0
-    positioning_hubs: list[str] = field(default_factory=list)
-    min_connection_hours: float = 4
-
-
 class Config:
     def __init__(self, path: str | Path | None = None):
         path = Path(path or ROOT / "config.toml")
         self.raw = tomllib.loads(path.read_text())
         g = self.raw["general"]
         self.home: str = g["home"]
-        self.cabin: str = g.get("cabin", "economy")
-        self.horizon_days: int = min(int(g.get("horizon_days", 59)), 59)
-        self.history_days: int = int(g.get("history_days", 45))
-        self.miles = self.raw["miles"]
-        self.cash = self.raw.get("cash", {})
-        self.alerts = self.raw.get("alerts", {})
-        self.feeds = self.raw.get("feeds", {})
+        self.nearby: list[str] = g.get("nearby", [])
+        self.history_days: int = int(g.get("history_days", 60))
+        self.awards: dict = self.raw.get("awards", {})
+        self.skyteam_cash: dict = self.raw.get("skyteam_cash", {})
+        self.weekend: dict = self.raw.get("weekend", {})
+        self.digest: dict = self.raw.get("digest", {})
+        self.xp: dict = self.raw.get("xp", {})
         self.fx: dict[str, float] = self.raw.get("fx", {"EUR": 1.0})
         self.metros: dict[str, list[str]] = self.raw.get("metros", {})
-        self.trips = [Trip(**t) for t in self.raw.get("trip", [])]
-        self._airport_city = {a: city for city, aps in self.metros.items() for a in aps}
+        self._airport_city = {a: c for c, aps in self.metros.items() for a in aps}
+
+    @property
+    def home_group(self) -> list[str]:
+        return [self.home] + [c for c in self.nearby if c != self.home]
+
+    @property
+    def mile_value(self) -> float:
+        return float(self.awards.get("mile_value_eur", 0.011))
 
     # --- airports / cities -------------------------------------------------
     def expand(self, city: str) -> list[str]:
@@ -57,8 +52,11 @@ class Config:
         return self._airport_city.get(airport, airport)
 
     def coords(self, code: str):
-        ap = airports().get(self.expand(code)[0])
-        return (ap[0], ap[1]) if ap else None
+        for ap in self.expand(code):
+            a = airports().get(ap)
+            if a:
+                return a[0], a[1]
+        return None
 
     def distance_km(self, a: str, b: str) -> float:
         if a == b:
@@ -72,7 +70,7 @@ class Config:
 
     def city_name(self, code: str) -> str:
         ap = airports().get(self.expand(code)[0])
-        return ap[2] if ap else code
+        return names.city(code, ap[2] if ap else None)
 
     # --- money -------------------------------------------------------------
     def to_eur(self, amount: float, currency: str) -> float:
@@ -97,5 +95,10 @@ class Config:
             code = "USD"
         return round(self.to_eur(amount, code), 2)
 
-    def mile_value(self, program: str) -> float:
-        return float(self.miles.get("value_eur", {}).get(program, 0.01))
+    # --- Flying Blue XP ------------------------------------------------------
+    def xp_for(self, km: float, cabin: str) -> int:
+        miles = km / 1.609
+        bands = self.xp.get("bands_miles", [2000, 3500, 5000])
+        table = self.xp.get(cabin) or self.xp.get("economy") or [5, 8, 10, 12]
+        idx = sum(1 for b in bands if miles >= b)
+        return int(table[min(idx, len(table) - 1)])

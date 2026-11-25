@@ -1,107 +1,112 @@
-"""Cash fares from the free Kiwi.com MCP server (one-way, per city pair, by date window)."""
+"""SkyTeam-only cash round trips from the free Kiwi.com MCP server, up to ~10 months ahead.
+
+Kiwi starts answering 403 after a few hundred calls from GitHub runners, so calls are
+throttled, a circuit breaker stops the source, and destinations rotate across days.
+"""
 from __future__ import annotations
 
 import datetime as dt
 import logging
 import os
-from concurrent.futures import ThreadPoolExecutor
+import time
 
 from .config import Config
 from .mcp import MCPClient, MCPError
-from .models import Leg
+from .models import RoundTrip
+from .names import SKYTEAM
 from .skiplagged import Breaker
 
 log = logging.getLogger(__name__)
 URL = os.getenv("KIWI_MCP_URL", "https://mcp.kiwi.com")
+CABIN = {"M": "economy", "W": "premium", "C": "business", "F": "first"}
+SEG_CABIN = {"economy": "economy", "premium economy": "premium", "business": "business", "first": "first"}
 
 
-def _kiwi_days(days: list[int]) -> str:
-    # config: 0=Mon..6=Sun ; Kiwi: 0=Sun..6=Sat
-    return ",".join(str((d + 1) % 7) for d in sorted(set(days)))
+def month_windows(today: dt.date, months_ahead: int, window: int) -> list[tuple[dt.date, dt.date]]:
+    out = []
+    y, m = today.year, today.month + 1
+    for _ in range(0, months_ahead, window):
+        start = dt.date(y + (m - 1) // 12, (m - 1) % 12 + 1, 1)
+        em = m + window
+        end = dt.date(y + (em - 1) // 12, (em - 1) % 12 + 1, 1) - dt.timedelta(days=1)
+        out.append((max(start, today + dt.timedelta(days=1)), end))
+        m = em
+    return out
 
 
-class Kiwi:
+class KiwiSkyTeam:
     def __init__(self, cfg: Config):
         self.cfg = cfg
+        self.c = cfg.skyteam_cash
         self.calls = 0
-        self.errors = 0
-        self.breaker = Breaker("kiwi")
+        self.breaker = Breaker("kiwi", limit=3, max_consecutive=8)
+        self._client: MCPClient | None = None
 
-    def _one(self, client: MCPClient, src: str, dst: str, start: dt.date, end: dt.date,
-             days: list[int] | None) -> list[Leg]:
+    def client(self) -> MCPClient:
+        if self._client is None:
+            self._client = MCPClient(URL, retries=1)
+        return self._client
+
+    def destinations_today(self, today: dt.date) -> list[str]:
+        dests = list(self.c.get("destinations", []))
+        rot = max(1, int(self.c.get("rotate", 1)))
+        k = today.toordinal() % rot
+        return [d for i, d in enumerate(dests) if i % rot == k]
+
+    def _one(self, dest: str, start: dt.date, end: dt.date, cab: str) -> list[RoundTrip]:
         args = {
-            "flyFrom": src, "flyTo": dst,
+            "flyFrom": self.c.get("origins", "LON"), "flyTo": dest,
             "departureDate": start.strftime("%d/%m/%Y"), "departureDateTo": end.strftime("%d/%m/%Y"),
-            "currency": "EUR", "max_sector_stopovers": int(self.cfg.cash.get("max_stops", 1)),
-            "cabinClass": {"economy": "M", "premium": "W", "business": "C", "first": "F"}[self.cfg.cabin],
-            "sort": "price",
+            "nights_in_dst_from": int(self.c.get("min_nights", 5)),
+            "nights_in_dst_to": int(self.c.get("max_nights", 21)),
+            "select_airlines": ",".join(sorted(SKYTEAM)), "cabinClass": cab, "currency": "EUR",
+            "sort": "price", "max_sector_stopovers": 1, "allow_self_transfer": False,
         }
-        if days and len(set(days)) < 7:
-            args["fly_days"] = _kiwi_days(days)
-        if self.breaker.open:
-            return []
         self.calls += 1
         try:
-            res = client.call("search-flight", args)
+            res = self.client().call("search-flight", args)
         except MCPError as e:
-            self.errors += 1
             self.breaker.record(False)
-            log.debug("kiwi %s->%s failed: %s", src, dst, e)
+            log.debug("kiwi %s %s failed: %s", dest, cab, e)
             return []
         self.breaker.record(True)
-        if not isinstance(res, dict):
-            return []
-        legs = []
-        for it in res.get("itineraries", []):
-            ob = it.get("outbound") or {}
-            route = ob.get("route") or []
-            if len(route) < 2:
+        trips = []
+        for it in (res.get("itineraries", []) if isinstance(res, dict) else []):
+            ob, ib = it.get("outbound") or {}, it.get("inbound") or {}
+            segs = (ob.get("segments") or []) + (ib.get("segments") or [])
+            carriers = sorted({s.get("carrier", "") for s in segs})
+            if not segs or not ib or any(c not in SKYTEAM for c in carriers):
                 continue
-            segs = ob.get("segments") or []
-            legs.append(Leg(
-                kind="cash", program="cash", origin=route[0], dest=route[-1],
-                origin_city=src, dest_city=dst,
-                date=dt.date.fromisoformat(ob["departureTime"][:10]),
-                departs=ob["departureTime"].replace("T", " ")[:16],
-                arrives=ob.get("arrivalTime", "").replace("T", " ")[:16],
-                flights=" ".join(s.get("flightNumber", "") for s in segs),
-                stops=int(ob.get("stops", 0)), taxes_eur=float(it.get("price", 0)),
-                carriers=sorted({s.get("carrier", "") for s in segs}),
-                url=it.get("bookingUrl", ""),
+            route = ob.get("route") or []
+            trips.append(RoundTrip(
+                cabin=CABIN[cab], origin=route[0], dest=route[-1],
+                origin_city=self.cfg.city_of(route[0]), dest_city=dest,
+                out_date=dt.date.fromisoformat(ob["departureTime"][:10]),
+                back_date=dt.date.fromisoformat(ib["departureTime"][:10]),
+                price_eur=float(it.get("price", 0)), carriers=carriers,
+                segments=[(s.get("from", ""), s.get("to", ""), s.get("carrier", ""),
+                           SEG_CABIN.get(str(s.get("cabinClass", "")).lower(), CABIN[cab])) for s in segs],
+                url=it.get("bookingUrl", ""), window=start.strftime("%Y-%m"),
             ))
-        return legs
+        return trips
 
-    def scan(self, pairs: list[tuple[str, str, list[int] | None]]) -> list[Leg]:
-        """pairs: (from_city, to_city, allowed weekdays or None). Splits the horizon in windows."""
-        today = dt.date.today()
-        horizon = self.cfg.horizon_days
-        win = int(self.cfg.cash.get("window_days", 15))
-        jobs = []
-        for src, dst, days in pairs:
-            s = today + dt.timedelta(days=1)
-            while s <= today + dt.timedelta(days=horizon):
-                e = min(s + dt.timedelta(days=win - 1), today + dt.timedelta(days=horizon))
-                jobs.append((src, dst, s, e, days))
-                s = e + dt.timedelta(days=1)
-
-        workers = int(self.cfg.cash.get("workers", 4))
-        chunks = [jobs[i::workers] for i in range(workers)]
-
-        def run(chunk):
-            try:
-                client = MCPClient(URL, retries=1)
-            except MCPError as e:
-                self.breaker.record(False)
-                log.debug("kiwi init failed: %s", e)
-                return []
-            out = []
-            for j in chunk:
-                out += self._one(client, *j)
+    def scan(self, today: dt.date | None = None) -> list[RoundTrip]:
+        today = today or dt.date.today()
+        windows = month_windows(today, int(self.c.get("months_ahead", 10)), int(self.c.get("window_months", 2)))
+        interval = float(self.c.get("interval_s", 1.5))
+        out: list[RoundTrip] = []
+        try:
+            self.client()
+        except MCPError as e:
+            log.warning("kiwi unreachable: %s", e)
             return out
-
-        legs: list[Leg] = []
-        with ThreadPoolExecutor(max_workers=workers) as ex:
-            for part in ex.map(run, [c for c in chunks if c]):
-                legs += part
-        log.info("kiwi: %d calls, %d errors, %d legs", self.calls, self.errors, len(legs))
-        return legs
+        for dest in self.destinations_today(today):
+            for cab in self.c.get("cabins", ["M", "C"]):
+                for start, end in windows:
+                    if self.breaker.open:
+                        break
+                    out += self._one(dest, start, end, cab)
+                    time.sleep(interval)
+        log.info("kiwi: %d calls, %d ok, %d failed, %d SkyTeam round trips",
+                 self.calls, self.breaker.ok, self.breaker.failed, len(out))
+        return out

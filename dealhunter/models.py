@@ -3,24 +3,18 @@ from __future__ import annotations
 import datetime as dt
 from dataclasses import dataclass, field
 
-JOURS = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"]
-
-
-def fr_date(date: dt.date) -> str:
-    return f"{JOURS[date.weekday()]} {date:%d/%m}"
-
 
 @dataclass
 class Leg:
     """One bookable one-way option (award or cash)."""
     kind: str                 # "award" | "cash"
     program: str              # mileage program, or "cash"
-    origin: str               # airport code
-    dest: str                 # airport code
+    origin: str               # airport code (or city code for date-only cash legs)
+    dest: str
     origin_city: str          # city key (e.g. LON)
     dest_city: str
     date: dt.date
-    departs: str = ""         # "YYYY-MM-DD HH:MM" local
+    departs: str = ""         # "YYYY-MM-DD HH:MM" local, "" when unknown
     arrives: str = ""
     flights: str = ""
     stops: int = 0
@@ -30,44 +24,48 @@ class Leg:
     url: str = ""
     carriers: list[str] = field(default_factory=list)
     minutes_old: int | None = None
-
-    @property
-    def cash_eur(self) -> float:
-        return self.taxes_eur
+    cabin: str = "economy"
 
     def cost_eur(self, mile_value: float) -> float:
         return round(self.taxes_eur + self.miles * mile_value, 2)
 
-    def label(self) -> str:
-        if self.kind == "award":
-            return f"{self.miles:,} miles {self.program} + {self.taxes_eur:.0f} €".replace(",", "\u202f")
-        return f"{self.taxes_eur:.0f} € cash"
+    def to_dict(self) -> dict:
+        d = self.__dict__.copy()
+        d["date"] = self.date.isoformat()
+        return d
 
-    def route_key(self) -> str:
-        return f"{self.kind}|{self.program}|{self.origin_city}|{self.dest_city}"
+    @classmethod
+    def from_dict(cls, d: dict) -> "Leg":
+        d = dict(d)
+        d["date"] = dt.date.fromisoformat(d["date"])
+        return cls(**d)
 
 
 @dataclass
-class TripOption:
-    profile: str
+class RoundTrip:
+    """A cash round trip (Kiwi), SkyTeam only."""
+    cabin: str                # economy | business
+    origin: str
+    dest: str
+    origin_city: str
     dest_city: str
-    out: list[Leg]            # 1 leg, or 2 legs when positioning
-    back: list[Leg]
-    score_eur: float
-    notes: list[str] = field(default_factory=list)
-    mode: str = "mixed"
+    out_date: dt.date
+    back_date: dt.date
+    price_eur: float
+    carriers: list[str]
+    segments: list[tuple[str, str, str, str]]   # (from, to, carrier, cabin)
+    url: str = ""
+    window: str = ""          # "2027-03" first month of the search window
 
-    @property
-    def nights(self) -> int:
-        return (self.back[0].date - self.out[-1].date).days
 
-    def key(self) -> str:
-        return f"{self.profile}|{self.mode}|{self.dest_city}|{self.out[0].date}|{self.back[0].date}"
-
-    @property
-    def total_miles(self) -> int:
-        return sum(l.miles for l in self.out + self.back)
-
-    @property
-    def total_cash(self) -> float:
-        return round(sum(l.taxes_eur for l in self.out + self.back), 2)
+@dataclass
+class Deal:
+    """What ends up in the digest."""
+    section: str              # "awards" | "cash" | "weekend"
+    key: str                  # stable id for de-duplication
+    value: float              # number compared for "cheaper than last alert"
+    ratio: float              # price / usual (lower = better)
+    title: str
+    lines: list[str]
+    links: list[tuple[str, str]] = field(default_factory=list)   # (label, url)
+    strong: bool = False      # a real anomaly (vs a good deal)
