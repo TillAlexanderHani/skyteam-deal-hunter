@@ -295,8 +295,14 @@ def weekend_deals(cfg: Config, legs: list[Leg], store: Store, today: dt.date, re
         if len(combos) < 4:
             continue
         totals = [c[0] for c in combos]
+        # "usual" = median of the best price of each weekend (not of every out x back pair)
+        per_weekend: dict[dt.date, float] = {}
+        for t, d1, _, _, _ in combos:
+            per_weekend[d1] = min(per_weekend.get(d1, t), t)
+        if len(per_weekend) < 4:
+            continue
         usual_hist, _ = store.usual("weekend", "economy", home, d, today)
-        usual = statistics.median(totals + ([usual_hist] if usual_hist else []))
+        usual = statistics.median(list(per_weekend.values()) + ([usual_hist] if usual_hist else []))
         if record:
             store.record_min("weekend", "economy", home, d, min(totals), today)
         total, d1, d2, o, r = min(combos)
