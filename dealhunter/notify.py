@@ -23,6 +23,12 @@ def telegram(messages: list[str]) -> bool:
         if r.status_code != 200:
             ok = False
             log.warning("Telegram error %s: %s", r.status_code, r.text[:300])
+            if "chat not found" in r.text:
+                log.warning("-> TELEGRAM_CHAT_ID est faux : envoie un message à ton bot puis lis "
+                            "\"chat\":{\"id\":...} sur https://api.telegram.org/bot<TOKEN>/getUpdates")
+            elif r.status_code in (401, 404):
+                log.warning("-> TELEGRAM_BOT_TOKEN est faux : recopie-le depuis @BotFather")
+            break  # same error for every message: no need to retry the others
     return ok
 
 

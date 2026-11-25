@@ -11,6 +11,10 @@ on:
         description: "Renvoyer toutes les alertes (ignore l'anti-doublon)"
         type: boolean
         default: false
+      test_telegram:
+        description: "Tester Telegram seulement (20 secondes, pas de scan)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -36,7 +40,15 @@ jobs:
       - name: Tests
         run: python -m unittest discover -s tests
 
+      - name: Test Telegram
+        if: ${{ inputs.test_telegram }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -m dealhunter --test-telegram
+
       - name: Scan
+        if: ${{ !inputs.test_telegram }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -48,7 +60,7 @@ jobs:
         run: python -m dealhunter ${{ inputs.all && '--all' || '' }}
 
       - name: Save price history and report
-        if: always()
+        if: ${{ always() && !inputs.test_telegram }}
         run: |
           git config user.name "deal-hunter-bot"
           git config user.email "deal-hunter-bot@users.noreply.github.com"

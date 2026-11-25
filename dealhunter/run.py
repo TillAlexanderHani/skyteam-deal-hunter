@@ -70,10 +70,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-cash", action="store_true", help="saute Kiwi (plus rapide)")
     ap.add_argument("--no-feeds", action="store_true")
     ap.add_argument("--all", action="store_true", help="alerte tout, même ce qui a déjà été envoyé")
+    ap.add_argument("--test-telegram", action="store_true", help="envoie un message de test et s'arrête")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+
+    if args.test_telegram:
+        ok = notify.telegram(["✅ <b>SkyTeam Deal Hunter</b> est bien connecté. Les alertes arriveront ici."])
+        print("Telegram OK" if ok else "Telegram KO (voir l'erreur ci-dessus)")
+        return 0 if ok else 1
 
     cfg = Config(args.config)
     store = Store(args.db)
