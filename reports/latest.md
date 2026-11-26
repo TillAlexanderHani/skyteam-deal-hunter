@@ -1,4 +1,4 @@
-# SkyTeam Deal Hunter — jeu 26 nov. 15:19 UTC
+# SkyTeam Deal Hunter — jeu 26 nov. 21:30 UTC
 
 ## Anomalies flying blue · miles
 
@@ -89,4 +89,4 @@ Aller 38 € · retour 32 €
 ---
 - Miles : données seats.aero en cache, 60 jours maximum. Vérifie sur airfrance.fr avant de transférer des points (Amex France → Flying Blue 5:4) ; Flying Blue peut mettre un billet en attente.
 - Cash SkyTeam : Kiwi, aller-retour, jusqu'à 10 mois. Week-ends : prix les plus bas du jour, bagage cabine non garanti sur les low-cost.
-- Appels : {'seats.aero': 1021, 'kiwi': 200, 'skiplagged': 160}
+- Appels : {'seats.aero': 1018}
