@@ -1,92 +1,86 @@
-# SkyTeam Deal Hunter — jeu 26 nov. 21:30 UTC
+# SkyTeam Deal Hunter — ven 27 nov. 15:07 UTC
 
 ## Anomalies flying blue · miles
 
+**Paris ⇄ Mexico · Business · Air France**  
+60 000 miles + 539 € l'aller (habituellement ~151 500, −60 %)  
+Aller 2, 3, 9 déc. — Retour 30 nov. · 2, 3, 7, 9, 31 déc.  
+A/R dès 120 000 miles + 906 € · Eurostar jusqu’à Paris (depuis Londres : 95 500 miles + 669 €)  
+[Aller](https://seats.aero/search?date=2026-12-02&origins=CDG&destinations=MEX&applicable_cabin=business&sources=flyingblue&min_seats=1) · [Retour](https://seats.aero/search?date=2026-11-30&origins=MEX&destinations=CDG&applicable_cabin=business&sources=flyingblue&min_seats=1)
+
 **Paris ⇄ New York · Business · Air France**  
-45 000 miles + 528 € l'aller (habituellement ~102 000, −56 %)  
+45 000 miles + 528 € l'aller (habituellement ~90 000, −50 %)  
 Aller 4, 5, 7, 10, 11, 13 déc. (+11) — Retour 28 nov.  
 A/R dès 90 000 miles + 828 € · Eurostar jusqu’à Paris (depuis Londres : 45 000 miles + 703 €)  
 [Aller](https://seats.aero/search?date=2026-12-04&origins=CDG&destinations=JFK&applicable_cabin=business&sources=flyingblue&min_seats=1) · [Retour](https://seats.aero/search?date=2026-11-28&origins=JFK&destinations=LGW&applicable_cabin=business&sources=flyingblue&min_seats=1)
 
-**Mexico → Paris · Business · Air France**  
-60 000 miles + 367 € l'aller (habituellement ~138 000, −57 %)  
-30 nov. · 2, 3, 7, 9, 31 déc.  
-A/R dès 120 000 miles + 906 € · Arrivée à Paris, puis Eurostar (depuis Londres : 60 000 miles + 376 €)  
-[Voir sur seats.aero](https://seats.aero/search?date=2026-11-30&origins=MEX&destinations=CDG&applicable_cabin=business&sources=flyingblue&min_seats=1)
+**Paris → Las Vegas · Business · KLM**  
+60 000 miles + 538 € l'aller (habituellement ~143 500, −58 %)  
+12 déc.  
+A/R dès 164 500 miles + 748 € · Eurostar jusqu’à Paris (depuis Londres : 131 000 miles + 709 €)  
+[Voir sur seats.aero](https://seats.aero/search?date=2026-12-12&origins=CDG&destinations=LAS&applicable_cabin=business&sources=flyingblue&min_seats=1)
 
 ## Prix cassés skyteam · cash
 
 **Paris ⇄ Malé (Maldives) · Économie · Saudia**  
-633 € A/R (habituellement ~1 480 €, −57 %)  
+633 € A/R (habituellement ~1 370 €, −54 %)  
 Ex. sam 23 janv. → dim 31 janv. 2027  
 ≈ 32 XP Flying Blue · 20 € par XP  
 [Réserver sur Kiwi](https://kiwi.com/u/8rmum5dggn)
 
-**Paris ⇄ Los Angeles · Économie · SAS**  
-547 € A/R (habituellement ~980 €, −44 %)  
-Ex. dim 14 févr. → dim 21 févr. 2027  
-≈ 34 XP Flying Blue · 16 € par XP  
-[Réserver sur Kiwi](https://kiwi.com/u/6dtbz9k69g)
-
-**Londres ⇄ Seattle · Économie · SAS**  
-593 € A/R (habituellement ~1 020 €, −42 %)  
-Ex. lun 17 mai → dim 30 mai 2027  
-≈ 30 XP Flying Blue · 20 € par XP  
-[Réserver sur Kiwi](https://kiwi.com/u/cmdj4v4ct2)
-
 ## Week-ends depuis londres
-
-**Varsovie · jeu 11 mars → dim 14 mars**  
-129 € A/R (habituellement ~1 040 €, −88 %)  
-Aller 28 € · retour 101 €  
-[Aller](https://skiplagged.com/flights/LON/WAW/2027-03-11) · [Retour](https://skiplagged.com/flights/WAW/LON/2027-03-14)
-
-**Madrid · ven 22 janv. → lun 25 janv.**  
-112 € A/R (habituellement ~525 €, −79 %)  
-Aller 26 € · retour 87 €  
-[Aller](https://skiplagged.com/flights/LON/MAD/2027-01-22) · [Retour](https://skiplagged.com/flights/MAD/LON/2027-01-25)
 
 **Dubrovnik · ven 22 janv. → dim 24 janv.**  
 46 € A/R (habituellement ~210 €, −78 %)  
 Aller 21 € · retour 26 €  
 [Aller](https://skiplagged.com/flights/LON/DBV/2027-01-22) · [Retour](https://skiplagged.com/flights/DBV/LON/2027-01-24)
 
-**Genève · jeu 4 févr. → dim 7 févr.**  
-46 € A/R (habituellement ~210 €, −78 %)  
-Aller 20 € · retour 26 €  
-[Aller](https://skiplagged.com/flights/LON/GVA/2027-02-04) · [Retour](https://skiplagged.com/flights/GVA/LON/2027-02-07)
+**Reykjavik · ven 22 janv. → dim 24 janv.**  
+89 € A/R (habituellement ~355 €, −75 %)  
+Aller 55 € · retour 35 €  
+[Aller](https://skiplagged.com/flights/LON/KEF/2027-01-22) · [Retour](https://skiplagged.com/flights/KEF/LON/2027-01-24)
+
+**Lisbonne · ven 15 janv. → dim 17 janv.**  
+114 € A/R (habituellement ~450 €, −75 %)  
+Aller 84 € · retour 30 €  
+[Aller](https://skiplagged.com/flights/LON/LIS/2027-01-15) · [Retour](https://skiplagged.com/flights/LIS/LON/2027-01-17)
+
+**Zurich · ven 4 déc. → lun 7 déc.**  
+147 € A/R (habituellement ~470 €, −69 %)  
+Aller 103 € · retour 44 €  
+[Aller](https://skiplagged.com/flights/LON/ZRH/2026-12-04) · [Retour](https://skiplagged.com/flights/ZRH/LON/2026-12-07)
+
+**Amsterdam · jeu 11 févr. → dim 14 févr.**  
+92 € A/R (habituellement ~225 €, −59 %)  
+Aller 31 € · retour 61 €  
+[Aller](https://skiplagged.com/flights/LON/AMS/2027-02-11) · [Retour](https://skiplagged.com/flights/AMS/LON/2027-02-14)
 
 **Oslo · jeu 14 janv. → dim 17 janv.**  
-39 € A/R (habituellement ~125 €, −68 %)  
-Aller 21 € · retour 18 €  
+43 € A/R (habituellement ~90 €, −52 %)  
+Aller 24 € · retour 19 €  
 [Aller](https://skiplagged.com/flights/LON/OSL/2027-01-14) · [Retour](https://skiplagged.com/flights/OSL/LON/2027-01-17)
 
-**Lisbonne · jeu 4 févr. → dim 7 févr.**  
-61 € A/R (habituellement ~145 €, −58 %)  
-Aller 32 € · retour 29 €  
-[Aller](https://skiplagged.com/flights/LON/LIS/2027-02-04) · [Retour](https://skiplagged.com/flights/LIS/LON/2027-02-07)
+**Paris · jeu 14 janv. → dim 17 janv.**  
+67 € A/R (habituellement ~130 €, −48 %)  
+Aller 31 € · retour 36 €  
+[Aller](https://skiplagged.com/flights/LON/PAR/2027-01-14) · [Retour](https://skiplagged.com/flights/PAR/LON/2027-01-17)
 
-**Marseille · ven 29 janv. → dim 31 janv.**  
-148 € A/R (habituellement ~290 €, −50 %)  
-Aller 25 € · retour 123 €  
-[Aller](https://skiplagged.com/flights/LON/MRS/2027-01-29) · [Retour](https://skiplagged.com/flights/MRS/LON/2027-01-31)
+**Marrakech · ven 8 janv. → lun 11 janv.**  
+54 € A/R (habituellement ~105 €, −48 %)  
+Aller 28 € · retour 26 €  
+[Aller](https://skiplagged.com/flights/LON/RAK/2027-01-08) · [Retour](https://skiplagged.com/flights/RAK/LON/2027-01-11)
 
-**Palma de Majorque · ven 8 janv. → dim 10 janv.**  
-58 € A/R (habituellement ~95 €, −40 %)  
-Aller 26 € · retour 33 €  
-[Aller](https://skiplagged.com/flights/LON/PMI/2027-01-08) · [Retour](https://skiplagged.com/flights/PMI/LON/2027-01-10)
+**Vienne · ven 5 mars → lun 8 mars**  
+74 € A/R (habituellement ~120 €, −37 %)  
+Aller 42 € · retour 32 €  
+[Aller](https://skiplagged.com/flights/LON/VIE/2027-03-05) · [Retour](https://skiplagged.com/flights/VIE/LON/2027-03-08)
 
 **Athènes · ven 5 févr. → lun 8 févr.**  
-77 € A/R (habituellement ~125 €, −40 %)  
-Aller 44 € · retour 33 €  
+77 € A/R (habituellement ~120 €, −37 %)  
+Aller 44 € · retour 34 €  
 [Aller](https://skiplagged.com/flights/LON/ATH/2027-02-05) · [Retour](https://skiplagged.com/flights/ATH/LON/2027-02-08)
-
-**Bordeaux · ven 22 janv. → dim 24 janv.**  
-70 € A/R (habituellement ~115 €, −39 %)  
-Aller 38 € · retour 32 €  
-[Aller](https://skiplagged.com/flights/LON/BOD/2027-01-22) · [Retour](https://skiplagged.com/flights/BOD/LON/2027-01-24)
 
 ---
 - Miles : données seats.aero en cache, 60 jours maximum. Vérifie sur airfrance.fr avant de transférer des points (Amex France → Flying Blue 5:4) ; Flying Blue peut mettre un billet en attente.
 - Cash SkyTeam : Kiwi, aller-retour, jusqu'à 10 mois. Week-ends : prix les plus bas du jour, bagage cabine non garanti sur les low-cost.
-- Appels : {'seats.aero': 1018}
+- Appels : {'seats.aero': 1009, 'kiwi': 200, 'skiplagged': 160}
