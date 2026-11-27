@@ -1,4 +1,4 @@
-# SkyTeam Deal Hunter — ven 27 nov. 15:07 UTC
+# SkyTeam Deal Hunter — ven 27 nov. 21:16 UTC
 
 ## Anomalies flying blue · miles
 
@@ -7,6 +7,12 @@
 Aller 2, 3, 9 déc. — Retour 30 nov. · 2, 3, 7, 9, 31 déc.  
 A/R dès 120 000 miles + 906 € · Eurostar jusqu’à Paris (depuis Londres : 95 500 miles + 669 €)  
 [Aller](https://seats.aero/search?date=2026-12-02&origins=CDG&destinations=MEX&applicable_cabin=business&sources=flyingblue&min_seats=1) · [Retour](https://seats.aero/search?date=2026-11-30&origins=MEX&destinations=CDG&applicable_cabin=business&sources=flyingblue&min_seats=1)
+
+**Amsterdam ⇄ Le Cap · Business · KLM**  
+63 750 miles + 397 € l'aller (habituellement ~143 000, −55 %)  
+Aller 1, 3, 5, 12 déc. — Retour 2, 4, 6, 9, 13, 22 déc. (+3)  
+A/R dès 127 500 miles + 697 € · Eurostar jusqu’à Amsterdam (depuis Londres : 63 750 miles + 670 €)  
+[Aller](https://seats.aero/search?date=2026-12-01&origins=AMS&destinations=CPT&applicable_cabin=business&sources=flyingblue&min_seats=1) · [Retour](https://seats.aero/search?date=2026-12-02&origins=CPT&destinations=CDG&applicable_cabin=business&sources=flyingblue&min_seats=1)
 
 **Paris ⇄ New York · Business · Air France**  
 45 000 miles + 528 € l'aller (habituellement ~90 000, −50 %)  
@@ -83,4 +89,4 @@ Aller 44 € · retour 34 €
 ---
 - Miles : données seats.aero en cache, 60 jours maximum. Vérifie sur airfrance.fr avant de transférer des points (Amex France → Flying Blue 5:4) ; Flying Blue peut mettre un billet en attente.
 - Cash SkyTeam : Kiwi, aller-retour, jusqu'à 10 mois. Week-ends : prix les plus bas du jour, bagage cabine non garanti sur les low-cost.
-- Appels : {'seats.aero': 1009, 'kiwi': 200, 'skiplagged': 160}
+- Appels : {'seats.aero': 1007}
