@@ -41,7 +41,7 @@ fallback_model = { economy = [433.8, 0.494], premium = [650.0, 0.50], business =
 # 2. Prix cassés SkyTeam (cash, aller-retour) — jusqu'à 10 mois
 # ---------------------------------------------------------------------------
 [skyteam_cash]
-enabled = true
+enabled = false                    # remplacé par MAYDAY (alerte cash unique, éco/premium/business)
 origins = "LON,PAR"
 cabins = ["M", "C"]                # M = économie, C = business
 months_ahead = 10
@@ -113,22 +113,28 @@ SAO = ["GRU", "CGH"]
 BRU = ["BRU", "CRL"]
 
 # ---------------------------------------------------------------------------
-# MAYDAY : premium economy et business long-courrier à prix cassé, au départ de Londres ou Bordeaux,
-# compagnies SkyTeam (Flying Blue) uniquement. Message Telegram séparé, scans rapides (13h et 20h).
+# MAYDAY : la seule alerte cash. Allers-retours Flying Blue (SkyTeam) long-courrier au départ de
+# Londres ou Bordeaux, éco / premium / business, comparés au MARCHÉ de chaque ligne.
+# Message Telegram séparé ; chaque destination est vérifiée une fois par jour (1/3 par scan).
 # ---------------------------------------------------------------------------
 [mayday]
 enabled = true
 origins = "LON,BOD"
-cabins = ["W", "C"]                # premium economy, business
-skyteam_only = true                # uniquement des compagnies qui créditent Flying Blue
 months_ahead = 10
 window_months = 3
 min_nights = 4
 max_nights = 21
 interval_s = 1.5
-# seuil d'alerte selon la distance (km) : [distance max, prix A/R max en euros], par cabine
-thresholds = [[7000, 850], [10000, 1050], [99999, 1300]]            # premium economy
-business_thresholds = [[7000, 1200], [10000, 1700], [99999, 2200]]  # business
-route_ratio = 0.60                 # ou 40 % sous le prix habituel de la ligne (autres mois)
+weekly_market = true               # dimanche soir : « Repères du marché » (prix habituels)
 destinations = ["NYC", "BOS", "MIA", "LAX", "SFO", "YUL", "YYZ", "MEX", "CUN", "PUJ", "PTP", "GRU",
                 "BKK", "SIN", "HKG", "TYO", "SEL", "DXB", "DEL", "MLE", "CPT", "JNB", "RUN", "MRU"]
+
+[mayday.rules]
+economy_ratio = 0.65               # éco : 35 % sous le prix habituel de la ligne
+premium_ratio = 0.70               # premium : 30 % sous son prix habituel...
+premium_cap_vs_eco = 2.0           #   ... et au plus 2 x l'éco habituel
+premium_vs_eco = 1.3               # ou premium au plus 1,3 x l'éco habituel (« au prix d'un éco »)
+business_ratio = 0.60              # business : 40 % sous son prix habituel...
+business_cap_vs_eco = 3.0          #   ... et au plus 3 x l'éco habituel
+business_vs_eco = 1.6              # ou business au plus 1,6 x l'éco habituel
+

@@ -17,7 +17,7 @@ Paris ou Amsterdam (Eurostar), dans les deux sens.
 - *Bon plan* (business seulement) : au moins 2 fois moins cher que les autres dates de la même route.
 - Les dates disponibles sont regroupées, avec le prix de l'aller-retour et le meilleur point de départ.
 
-**2. Prix cassés SkyTeam (cash)** — allers-retours Londres/Paris uniquement sur des compagnies
+**2. Prix cassés SkyTeam (cash)** — *remplacé par MAYDAY ci-dessous (`skyteam_cash.enabled = false`)*. — allers-retours Londres/Paris uniquement sur des compagnies
 SkyTeam, jusqu'à 10 mois à l'avance, en économie et en business. Signalés quand ils sont au moins
 40 % sous le prix habituel de la route (« erreur de prix probable » à −60 %). Les **XP et UXP Flying Blue**
 gagnés sont estimés, avec le coût par XP.
@@ -38,11 +38,16 @@ A/R dès 120 000 miles + 837 € · Eurostar jusqu'à Amsterdam (depuis Londres 
 Aller · Retour
 ```
 
-**MAYDAY (message séparé)** — premium economy et business long-courrier au départ de Londres ou Bordeaux,
-compagnies SkyTeam uniquement (elles créditent Flying Blue), jusqu'à 10 mois. Alerte dès que l'aller-retour passe
-sous 850 / 1 050 / 1 300 € en premium et 1 200 / 1 700 / 2 200 € en business (moins de 7 000 km, 7 000 à 10 000 km,
-au-delà), ou 40 % sous le prix des autres mois. Vérifié pendant les scans de 12h17 et 19h17 UTC, chaque
-destination une fois par jour. Réglages : `[mayday]` dans `config.toml`.
+**MAYDAY (messages séparés, la seule alerte cash)** — allers-retours Flying Blue (compagnies SkyTeam) long-courrier
+au départ de Londres ou Bordeaux, en éco, premium economy et business, jusqu'à 10 mois. Chaque prix est comparé au
+**marché de sa ligne** : son prix habituel (autres mois du même scan + 30 derniers jours) et, pour les cabines premium,
+le prix habituel de l'éco sur la même ligne.
+- Éco : 35 % sous le prix habituel.
+- Premium : 30 % sous son prix habituel (et au plus 2 × l'éco), ou au prix d'un éco (au plus 1,3 × l'éco).
+- Business : 40 % sous son prix habituel (et au plus 3 × l'éco), ou au plus 1,6 × l'éco.
+
+Chaque destination est vérifiée une fois par jour (un tiers par scan). Le dimanche soir, un message « Repères du
+marché » donne les prix habituels par destination. Réglages : `[mayday]` et `[mayday.rules]` dans `config.toml`.
 
 ## Comment ça marche
 

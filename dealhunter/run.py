@@ -15,7 +15,7 @@ from . import deals as D
 from . import digest, notify
 from .config import ROOT, Config
 from .kiwi import KiwiSkyTeam
-from .mayday import Mayday, message as mayday_message
+from .mayday import Mayday, market_message, message as mayday_message
 from .models import Leg, RoundTrip
 from .seats import SeatsAero
 from .skiplagged import Skiplagged
@@ -66,6 +66,22 @@ def rt_from_dict(d: dict) -> RoundTrip:
     return RoundTrip(**d)
 
 
+def run_mayday(cfg: Config, store: Store, now: dt.datetime, dry_run: bool, stats: dict):
+    md = Mayday(cfg)
+    for a in md.scan(store, now):
+        msg = mayday_message(cfg, a)
+        if dry_run:
+            print(msg + "\n")
+        elif notify.telegram([msg]):
+            store.mark_alerted(a["key"], a["price"], now)
+    stats["kiwi-mayday"] = md.calls
+    # Sunday evening: the usual prices MAYDAY compares to, so the rules can be judged
+    if cfg.raw.get("mayday", {}).get("weekly_market", True) and now.weekday() == 6 and now.hour >= 16:
+        msg = market_message(cfg, store, now.date())
+        if msg:
+            print(msg) if dry_run else notify.telegram([msg])
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="dealhunter", description="SkyTeam / Flying Blue deal hunter")
     ap.add_argument("--config", default=str(ROOT / "config.toml"))
@@ -92,11 +108,7 @@ def main(argv: list[str] | None = None) -> int:
     store = Store(args.db)
     now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
     if args.mayday_only:
-        md = Mayday(cfg)
-        for a in md.scan(store, now):
-            print(mayday_message(cfg, a) + "\n")
-            if not args.dry_run and notify.telegram([mayday_message(cfg, a)]):
-                store.mark_alerted(a["key"], a["price"], now)
+        run_mayday(cfg, store, now, args.dry_run, {})
         store.close()
         return 0
     today = now.date()
@@ -137,7 +149,7 @@ def main(argv: list[str] | None = None) -> int:
         sky = sky + [t for t in cached_sky if t.dest_city not in scanned]
         store.put_cache("skyteam_rt", [rt_to_dict(t) for t in sky], today)
     else:
-        sky = cached_sky
+        sky = cached_sky if cfg.skyteam_cash.get("enabled", True) else []
 
     found = {
         "awards": D.award_deals(cfg, award_legs, store, today),
@@ -165,17 +177,9 @@ def main(argv: list[str] | None = None) -> int:
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
             f.write(report)
 
-    # MAYDAY: premium economy at unbeatable prices, its own Telegram message (quick runs only:
-    # the morning deep run already spends the Kiwi budget on SkyTeam round trips)
-    if not deep and cfg.raw.get("mayday", {}).get("enabled", True):
-        md = Mayday(cfg)
-        for a in md.scan(store, now):
-            msg = mayday_message(cfg, a)
-            if args.dry_run:
-                print(msg + "\n")
-            elif notify.telegram([msg]):
-                store.mark_alerted(a["key"], a["price"], now)
-        stats["kiwi-mayday"] = md.calls
+    # MAYDAY: the only cash alert (Flying Blue, economy/premium/business), its own Telegram messages
+    if cfg.raw.get("mayday", {}).get("enabled", True):
+        run_mayday(cfg, store, now, args.dry_run, stats)
 
     total = sum(map(len, new.values()))
     log.info("mode %s | found %s | new %s | calls %s", args.mode,

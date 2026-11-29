@@ -9,7 +9,7 @@ from .names import JOURS, MOIS
 
 SECTIONS = [
     ("awards", "ANOMALIES FLYING BLUE · MILES"),
-    ("cash", "PRIX CASSÉS SKYTEAM · CASH"),
+    ("cash", "PRIX CASSÉS SKYTEAM · CASH"),   # empty when MAYDAY handles cash
     ("weekend", "WEEK-ENDS DEPUIS LONDRES"),
 ]
 

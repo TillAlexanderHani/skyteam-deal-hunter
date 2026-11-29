@@ -195,3 +195,27 @@ class PlumbingTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MaydayRulesTest(unittest.TestCase):
+    def m(self):
+        from dealhunter.mayday import Mayday
+        return Mayday(Config(ROOT / "config.toml"))
+
+    def test_economy_needs_35_percent_below_usual(self):
+        m = self.m()
+        self.assertEqual(m.verdict("economy", 390, 600, 600), "below_usual")
+        self.assertIsNone(m.verdict("economy", 450, 600, 600))
+
+    def test_premium_at_economy_price_or_well_below_usual(self):
+        m = self.m()
+        self.assertEqual(m.verdict("premium", 750, 1500, 600), "near_eco")        # <= 1.3 x eco
+        self.assertEqual(m.verdict("premium", 1000, 1500, 600), "below_usual")    # -33 % and <= 2 x eco
+        self.assertIsNone(m.verdict("premium", 1300, 1500, 600))                  # only -13 %
+
+    def test_business_must_drop_a_lot(self):
+        m = self.m()
+        self.assertEqual(m.verdict("business", 900, 2800, 600), "near_eco")       # <= 1.6 x eco
+        self.assertEqual(m.verdict("business", 1600, 2800, 600), "below_usual")   # -43 % and <= 3 x eco
+        self.assertIsNone(m.verdict("business", 1900, 2800, 600))                 # -32 %: not enough
+        self.assertIsNone(m.verdict("business", 1600, 2800, 450))                 # -43 % but 3.6 x eco
