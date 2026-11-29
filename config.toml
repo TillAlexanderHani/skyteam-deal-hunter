@@ -100,6 +100,7 @@ CAD = 0.66
 
 [metros]
 LON = ["LHR", "LGW", "LCY", "STN", "LTN", "SEN"]
+BOD = ["BOD"]
 PAR = ["CDG", "ORY"]
 ROM = ["FCO", "CIA"]
 MIL = ["MXP", "LIN", "BGY"]
@@ -110,3 +111,22 @@ TYO = ["HND", "NRT"]
 SEL = ["ICN", "GMP"]
 SAO = ["GRU", "CGH"]
 BRU = ["BRU", "CRL"]
+
+# ---------------------------------------------------------------------------
+# MAYDAY : premium economy long-courrier à prix cassé, au départ de Londres ou Bordeaux,
+# toutes compagnies. Message Telegram séparé, pendant les scans rapides (13h et 20h).
+# ---------------------------------------------------------------------------
+[mayday]
+enabled = true
+origins = "LON,BOD"
+cabin = "W"                        # premium economy
+months_ahead = 10
+window_months = 3
+min_nights = 4
+max_nights = 21
+interval_s = 1.5
+# seuil d'alerte selon la distance (km depuis Londres) : [distance max, prix A/R max en euros]
+thresholds = [[7000, 850], [10000, 1050], [99999, 1300]]
+route_ratio = 0.60                 # ou 40 % sous le prix habituel de la ligne (autres mois)
+destinations = ["NYC", "BOS", "MIA", "LAX", "SFO", "YUL", "YYZ", "MEX", "CUN", "PUJ", "PTP", "GRU",
+                "BKK", "SIN", "HKG", "TYO", "SEL", "DXB", "DEL", "MLE", "CPT", "JNB", "RUN", "MRU"]

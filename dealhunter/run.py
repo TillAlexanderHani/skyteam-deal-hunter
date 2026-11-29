@@ -15,6 +15,7 @@ from . import deals as D
 from . import digest, notify
 from .config import ROOT, Config
 from .kiwi import KiwiSkyTeam
+from .mayday import Mayday, message as mayday_message
 from .models import Leg, RoundTrip
 from .seats import SeatsAero
 from .skiplagged import Skiplagged
@@ -73,6 +74,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--mode", choices=["deep", "quick"], default="deep")
     ap.add_argument("--dry-run", action="store_true", help="n'envoie rien, affiche le message")
     ap.add_argument("--all", action="store_true", help="ignore l'anti-doublon")
+    ap.add_argument("--mayday-only", action="store_true", help="seulement la veille premium economy")
     ap.add_argument("--test-telegram", action="store_true", help="envoie un message de test et s'arrête")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args(argv)
@@ -89,6 +91,14 @@ def main(argv: list[str] | None = None) -> int:
     cfg = Config(args.config)
     store = Store(args.db)
     now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+    if args.mayday_only:
+        md = Mayday(cfg)
+        for a in md.scan(store, now):
+            print(mayday_message(cfg, a) + "\n")
+            if not args.dry_run and notify.telegram([mayday_message(cfg, a)]):
+                store.mark_alerted(a["key"], a["price"], now)
+        store.close()
+        return 0
     today = now.date()
     deep = args.mode == "deep"
 
@@ -154,6 +164,18 @@ def main(argv: list[str] | None = None) -> int:
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
             f.write(report)
+
+    # MAYDAY: premium economy at unbeatable prices, its own Telegram message (quick runs only:
+    # the morning deep run already spends the Kiwi budget on SkyTeam round trips)
+    if not deep and cfg.raw.get("mayday", {}).get("enabled", True):
+        md = Mayday(cfg)
+        for a in md.scan(store, now):
+            msg = mayday_message(cfg, a)
+            if args.dry_run:
+                print(msg + "\n")
+            elif notify.telegram([msg]):
+                store.mark_alerted(a["key"], a["price"], now)
+        stats["kiwi-mayday"] = md.calls
 
     total = sum(map(len, new.values()))
     log.info("mode %s | found %s | new %s | calls %s", args.mode,
