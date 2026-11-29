@@ -113,20 +113,22 @@ SAO = ["GRU", "CGH"]
 BRU = ["BRU", "CRL"]
 
 # ---------------------------------------------------------------------------
-# MAYDAY : premium economy long-courrier à prix cassé, au départ de Londres ou Bordeaux,
-# toutes compagnies. Message Telegram séparé, pendant les scans rapides (13h et 20h).
+# MAYDAY : premium economy et business long-courrier à prix cassé, au départ de Londres ou Bordeaux,
+# compagnies SkyTeam (Flying Blue) uniquement. Message Telegram séparé, scans rapides (13h et 20h).
 # ---------------------------------------------------------------------------
 [mayday]
 enabled = true
 origins = "LON,BOD"
-cabin = "W"                        # premium economy
+cabins = ["W", "C"]                # premium economy, business
+skyteam_only = true                # uniquement des compagnies qui créditent Flying Blue
 months_ahead = 10
 window_months = 3
 min_nights = 4
 max_nights = 21
 interval_s = 1.5
-# seuil d'alerte selon la distance (km depuis Londres) : [distance max, prix A/R max en euros]
-thresholds = [[7000, 850], [10000, 1050], [99999, 1300]]
+# seuil d'alerte selon la distance (km) : [distance max, prix A/R max en euros], par cabine
+thresholds = [[7000, 850], [10000, 1050], [99999, 1300]]            # premium economy
+business_thresholds = [[7000, 1200], [10000, 1700], [99999, 2200]]  # business
 route_ratio = 0.60                 # ou 40 % sous le prix habituel de la ligne (autres mois)
 destinations = ["NYC", "BOS", "MIA", "LAX", "SFO", "YUL", "YYZ", "MEX", "CUN", "PUJ", "PTP", "GRU",
                 "BKK", "SIN", "HKG", "TYO", "SEL", "DXB", "DEL", "MLE", "CPT", "JNB", "RUN", "MRU"]

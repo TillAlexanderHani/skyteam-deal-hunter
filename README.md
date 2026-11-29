@@ -38,9 +38,10 @@ A/R dès 120 000 miles + 837 € · Eurostar jusqu'à Amsterdam (depuis Londres 
 Aller · Retour
 ```
 
-**MAYDAY (message séparé)** — premium economy long-courrier au départ de Londres ou Bordeaux, toutes compagnies,
-jusqu'à 10 mois. Alerte dès que l'aller-retour passe sous 850 € (moins de 7 000 km), 1 050 € (7 000 à 10 000 km)
-ou 1 300 € (au-delà), ou 40 % sous le prix des autres mois. Vérifié pendant les scans de 12h17 et 19h17 UTC, chaque
+**MAYDAY (message séparé)** — premium economy et business long-courrier au départ de Londres ou Bordeaux,
+compagnies SkyTeam uniquement (elles créditent Flying Blue), jusqu'à 10 mois. Alerte dès que l'aller-retour passe
+sous 850 / 1 050 / 1 300 € en premium et 1 200 / 1 700 / 2 200 € en business (moins de 7 000 km, 7 000 à 10 000 km,
+au-delà), ou 40 % sous le prix des autres mois. Vérifié pendant les scans de 12h17 et 19h17 UTC, chaque
 destination une fois par jour. Réglages : `[mayday]` dans `config.toml`.
 
 ## Comment ça marche
