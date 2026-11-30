@@ -12,13 +12,16 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 
 from . import deals as D
+from . import links as L
+from . import names
+from .names import n as n_
 from . import digest, notify
 from .config import ROOT, Config
 from .kiwi import KiwiSkyTeam
 from .mayday import Mayday, market_message, message as mayday_message
 from .models import Leg, RoundTrip
 from .seats import SeatsAero
-from .skiplagged import Skiplagged
+from .skiplagged import Skiplagged, choose_flight
 from .store import Store
 
 log = logging.getLogger("dealhunter")
@@ -64,6 +67,55 @@ def rt_from_dict(d: dict) -> RoundTrip:
     d["out_date"], d["back_date"] = dt.date.fromisoformat(d["out_date"]), dt.date.fromisoformat(d["back_date"])
     d["segments"] = [tuple(s) for s in d["segments"]]
     return RoundTrip(**d)
+
+
+JOURS_ABR = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."]
+
+
+def hhmm(t: str) -> str:
+    h, m = t.split(":")
+    return f"{int(h)}h{m}"
+
+
+def enrich_weekends(cfg: Config, deals: list) -> None:
+    """Pick flights that fit the working day; say which half-days off they would need."""
+    wk = cfg.raw.get("work", {})
+    workdays, after = set(wk.get("days", [0, 1, 2, 3, 4])), wk.get("after_work", "17:45")
+    sk = Skiplagged(cfg)
+    for d in deals:
+        m = d.meta
+        if not m.get("src"):
+            continue
+        d1, d2 = dt.date.fromisoformat(m["d1"]), dt.date.fromisoformat(m["d2"])
+        out_opts = sk.flight_options(m["src"], m["dst"], d1)
+        back_opts = sk.flight_options(m["dst"], cfg.home, d2)
+        leave = []
+        if d1.weekday() in workdays:
+            out, _ = choose_flight(out_opts, after, "23:30")
+            if not out:
+                out, _ = choose_flight(out_opts, "08:00", "23:30")
+                if out:
+                    leave.append(f"{JOURS_ABR[d1.weekday()]} {'après-midi' if out['dep'] >= '12:00' else 'journée'}")
+        else:
+            out, _ = choose_flight(out_opts, "08:00", "22:00")
+        back, _ = choose_flight(back_opts, "09:00", "23:00")
+        if back and d2.weekday() in workdays:
+            leave.append(f"{JOURS_ABR[d2.weekday()]}")
+        found = [x["airline"] for x in (out, back) if x and x.get("airline")]
+        if not found:
+            continue
+        kind, badge = names.carrier_badge(found)
+        codes = names.airline_codes(found)
+        if codes:
+            d.links = [("Aller-retour sur Google Vols", L.google_flights(m["src"], m["dst"], d1, d2, airlines=codes))]
+        d.lines.insert(1, badge)
+        if out and back:
+            d.lines.append(f"Aller {JOURS_ABR[d1.weekday()]} {hhmm(out['dep'])} → {hhmm(out['arr'])} · "
+                           f"retour {JOURS_ABR[d2.weekday()]} {hhmm(back['dep'])} → {hhmm(back['arr'])}")
+            d.lines.append("Compatible boulot" if not leave else "À poser : " + ", ".join(leave))
+            total = round(out["price"] + back["price"])
+            if total > m.get("price", 0) + 5:
+                d.lines.append(f"{n_(total)} € avec ces horaires")
 
 
 def run_mayday(cfg: Config, store: Store, now: dt.datetime, dry_run: bool, stats: dict):
@@ -180,6 +232,10 @@ def main(argv: list[str] | None = None) -> int:
     # MAYDAY: the only cash alert (Flying Blue, economy/premium/business), its own Telegram messages
     if cfg.raw.get("mayday", {}).get("enabled", True):
         run_mayday(cfg, store, now, args.dry_run, stats)
+
+    # week-ends: airline + flights that fit the working day (7h-17h), only for the few deals sent
+    if new.get("weekend"):
+        enrich_weekends(cfg, new["weekend"])
 
     total = sum(map(len, new.values()))
     log.info("mode %s | found %s | new %s | calls %s", args.mode,

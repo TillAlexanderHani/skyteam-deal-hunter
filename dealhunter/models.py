@@ -69,3 +69,4 @@ class Deal:
     lines: list[str]
     links: list[tuple[str, str]] = field(default_factory=list)   # (label, url)
     strong: bool = False      # a real anomaly (vs a good deal)
+    meta: dict = field(default_factory=dict)

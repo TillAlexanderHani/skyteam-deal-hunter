@@ -124,3 +124,42 @@ class Skiplagged:
         log.info("skiplagged: %d calls, %d ok, %d failed, %d legs",
                  self.calls, self.breaker.ok, self.breaker.failed, len(legs))
         return legs
+
+
+    def flight_options(self, src: str, dst: str, date: dt.date, limit: int = 15) -> list[dict]:
+        """The day's flights (cheapest first) with airline, times, stops and price. One call."""
+        try:
+            r = self._client().call("sk_flights_search", {
+                "origin": src, "destination": dst, "departureDate": date.isoformat(),
+                "currency": "EUR", "sort": "price", "limit": limit, "includeHiddenCity": False})
+            flights = r.get("flights") or []
+        except Exception as e:  # noqa: BLE001
+            log.debug("skiplagged flights %s->%s %s failed: %s", src, dst, date, e)
+            return []
+        finally:
+            time.sleep(self.interval)
+        out = []
+        for f in flights:
+            dep = (f.get("departure") or {}).get("dateTime", "")
+            arr = (f.get("arrival") or {}).get("dateTime", "")
+            price = (f.get("price") or {}).get("amount")
+            if len(dep) < 16 or price is None:
+                continue
+            out.append({"airline": f.get("airlines", ""), "dep": dep[11:16], "arr": arr[11:16],
+                        "arr_date": arr[:10], "stops": int(f.get("layovers") or 0), "price": float(price)})
+        return out
+
+
+def choose_flight(options: list[dict], earliest: str = "08:00", latest: str = "21:00",
+                  max_extra_pct: float = 20, max_extra_eur: float = 10) -> tuple[dict | None, dict | None]:
+    """Most convenient flight: inside the time window, nonstop if possible, at most ~20 % above the
+    cheapest of the day. Returns (chosen, cheapest)."""
+    if not options:
+        return None, None
+    cheapest = min(options, key=lambda o: o["price"])
+    budget = cheapest["price"] * (1 + max_extra_pct / 100) + max_extra_eur
+    ok = [o for o in options if earliest <= o["dep"] <= latest and o["price"] <= budget]
+    if not ok:
+        return None, cheapest
+    ok.sort(key=lambda o: (o["stops"], o["price"]))
+    return ok[0], cheapest

@@ -83,6 +83,13 @@ destinations = ["AMS", "PAR", "NCE", "MRS", "LYS", "BOD", "ROM", "MIL", "VCE", "
                 "WAW", "KRK", "VIE", "CPH", "OSL", "STO", "BER", "MUC", "GVA", "ZRH",
                 "DUB", "EDI", "KEF", "IST", "SPU", "DBV", "MLA", "RAK"]
 
+# Tes horaires de travail : les vols des week-ends sont choisis pour les respecter
+[work]
+days = [0, 1, 2, 3, 4]             # lundi à vendredi
+start = "07:00"
+end = "17:00"
+after_work = "17:45"               # un vol aller en semaine part au plus tôt à cette heure
+
 # ---------------------------------------------------------------------------
 [digest]
 max_awards = 3

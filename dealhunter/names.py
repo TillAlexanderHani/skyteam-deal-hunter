@@ -111,3 +111,49 @@ def n(x: float) -> str:
 def a(city_name: str) -> str:
     """'à Paris', 'à Amsterdam' — for 'jusqu'à'."""
     return f"à {city_name}"
+
+
+SKYTEAM_NAMES = {"Air France", "KLM", "Delta", "Delta Air Lines", "Korean Air", "Aeromexico", "Aeroméxico",
+                 "Air Europa", "SAS", "Kenya Airways", "Saudia", "Tarom", "Vietnam Airlines", "Virgin Atlantic",
+                 "China Airlines", "China Eastern", "Middle East Airlines", "Garuda Indonesia", "Xiamen Air",
+                 "Aerolineas Argentinas", "Aerolíneas Argentinas", "HOP!"}
+
+
+def carrier_badge(airline_names: list[str]) -> tuple[str, str]:
+    """('skyteam'|'lowcost', label) from airline names returned by Skiplagged."""
+    names_ = [a.strip() for x in airline_names for a in x.replace("&", ",").split(",") if a.strip()]
+    if names_ and all(a in SKYTEAM_NAMES for a in names_):
+        main = "Air France · KLM" if all(a in ("Air France", "KLM", "HOP!") for a in names_) else "Alliance SkyTeam"
+        return "skyteam", f"{main} · compte pour Flying Blue"
+    if any("Transavia" in a for a in names_):
+        return "lowcost", "Transavia · low-cost du groupe Air France-KLM"
+    label = ", ".join(dict.fromkeys(names_)) or "compagnie à bas prix"
+    return "lowcost", f"{label} · low-cost, sans miles"
+
+
+AIRLINE_CODES = {"easyJet": "U2", "Ryanair": "FR", "Volotea": "V7", "Vueling": "VY", "Transavia": "TO",
+                 "Transavia France": "TO", "Air France": "AF", "KLM": "KL", "HOP!": "AF", "Iberia": "IB",
+                 "TAP Air Portugal": "TP", "TAP": "TP", "Wizz Air": "W6", "Aer Lingus": "EI", "Air Europa": "UX",
+                 "British Airways": "BA", "Lufthansa": "LH", "Binter": "NT", "Brussels Airlines": "SN",
+                 "Air Arabia Maroc": "3O", "Royal Air Maroc": "AT"}
+
+
+def airline_codes(airline_names: list[str]) -> list[str]:
+    out = []
+    for x in airline_names:
+        for a in x.replace("&", ",").split(","):
+            c = AIRLINE_CODES.get(a.strip())
+            if c and c not in out:
+                out.append(c)
+    return out
+
+
+def airline_label(airline_names: list[str]) -> str:
+    """'easyJet', 'Air France / KLM'… (unique names, in order)."""
+    out = []
+    for x in airline_names:
+        for a in x.replace("&", ",").split(","):
+            a = a.strip()
+            if a and a not in out:
+                out.append(a)
+    return " / ".join(out)

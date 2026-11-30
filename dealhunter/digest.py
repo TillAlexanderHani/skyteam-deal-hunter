@@ -10,7 +10,7 @@ from .names import JOURS, MOIS
 SECTIONS = [
     ("awards", "ANOMALIES FLYING BLUE · MILES"),
     ("cash", "PRIX CASSÉS SKYTEAM · CASH"),   # empty when MAYDAY handles cash
-    ("weekend", "WEEK-ENDS DEPUIS LONDRES"),
+    ("weekend", "WEEK-ENDS DEPUIS LONDRES · TOUTES COMPAGNIES"),
 ]
 
 
@@ -22,7 +22,7 @@ def telegram(deals: dict[str, list[Deal]], now: dt.datetime, footer: str = "") -
     def e(x: str) -> str:
         return html.escape(x, quote=False)
 
-    blocks = [f"<b>SkyTeam Deal Hunter</b> · {_today(now)}"]
+    blocks = [f"<b>Deal Hunter · Londres</b> · {_today(now)}"]
     for section, title in SECTIONS:
         items = deals.get(section) or []
         if not items:
@@ -49,7 +49,7 @@ def telegram(deals: dict[str, list[Deal]], now: dt.datetime, footer: str = "") -
 
 
 def markdown(deals: dict[str, list[Deal]], now: dt.datetime, stats: dict, notes: list[str]) -> str:
-    out = [f"# SkyTeam Deal Hunter — {_today(now)} {now:%H:%M} UTC", ""]
+    out = [f"# Deal Hunter · Londres — {_today(now)} {now:%H:%M} UTC", ""]
     for section, title in SECTIONS:
         items = deals.get(section) or []
         out += [f"## {title.capitalize()}", ""]

@@ -13,6 +13,7 @@ import math
 import statistics
 from collections import defaultdict
 
+from . import links as L
 from . import names
 from .config import Config
 from .models import Deal, Leg, RoundTrip
@@ -230,7 +231,7 @@ def cash_deals(cfg: Config, trips: list[RoundTrip], store: Store, today: dt.date
         prices = [t.price_eur for t in ts]
         usual_hist, n_days = store.usual("cash_rt", cabin, o, d, today)
         if record:
-            store.record_min("cash_rt", cabin, o, d, min(prices), today)
+            store.record_min("cash_rt", cabin, o, d, statistics.median(prices), today)
         ref = prices + ([usual_hist] if usual_hist else [])
         if len(ref) < 3:
             continue
@@ -304,21 +305,20 @@ def weekend_deals(cfg: Config, legs: list[Leg], store: Store, today: dt.date, re
         usual_hist, _ = store.usual("weekend", "economy", home, d, today)
         usual = statistics.median(list(per_weekend.values()) + ([usual_hist] if usual_hist else []))
         if record:
-            store.record_min("weekend", "economy", home, d, min(totals), today)
+            store.record_min("weekend", "economy", home, d, statistics.median(list(per_weekend.values())), today)
         total, d1, d2, o, r = min(combos)
         ratio = total / usual
         if total > float(w.get("max_price_eur", 180)) or 100 * (1 - ratio) < float(w.get("min_discount_pct", 30)):
             continue
 
-        def part(l: Leg) -> str:
-            if l.kind == "award":
-                return f"{n(l.miles)} miles + {n(l.taxes_eur)} € ({names.airlines(l.carriers)})"
-            return f"{n(l.taxes_eur)} €"
-        lines = [f"{n(total)} € A/R (habituellement ~{n(round_to(usual, 5))} €, −{100 * (1 - ratio):.0f} %)",
-                 f"Aller {part(o)} · retour {part(r)}"]
-        deals.append(Deal("weekend", f"weekend|{d}|{d1}|{d2}", total, ratio,
-                          f"{cfg.city_name(d)} · {names.day(d1)} → {names.day(d2)}", lines,
-                          [("Aller", o.url), ("Retour", r.url)]))
+        lines = [f"{n(total)} € A/R (habituellement ~{n(round_to(usual, 5))} €, −{100 * (1 - ratio):.0f} %)"]
+        if o.kind == "award" or r.kind == "award":
+            lines.append("dont un trajet en miles Flying Blue")
+        deal = Deal("weekend", f"weekend|{d}|{d1}|{d2}", total, ratio,
+                    f"{cfg.city_name(d)} · {names.day(d1)} → {names.day(d2)}", lines,
+                    [("Aller-retour sur Google Vols", L.google_flights(o.origin, o.dest, d1, d2))])
+        deal.meta = {"src": o.origin, "dst": o.dest, "d1": d1.isoformat(), "d2": d2.isoformat(), "price": total}
+        deals.append(deal)
     deals.sort(key=lambda x: x.ratio)
     log.info("weekends: %d deals", len(deals))
     return deals
