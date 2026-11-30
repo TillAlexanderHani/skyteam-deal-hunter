@@ -88,7 +88,10 @@ destinations = ["AMS", "PAR", "NCE", "MRS", "LYS", "BOD", "ROM", "MIL", "VCE", "
 days = [0, 1, 2, 3, 4]             # lundi à vendredi
 start = "07:00"
 end = "17:00"
-after_work = "17:45"               # un vol aller en semaine part au plus tôt à cette heure
+after_work = "17:45"               # jeudi : l'aller part au plus tôt à cette heure (pas d'après-midi à poser)
+friday_flexible = true             # vendredi : départ possible toute la journée (vendredi posé)
+sunday_return = ["11:00", "20:30"] # dimanche : départ du retour entre 11h et 20h30 (ni à l'aube, ni arrivée à 23h)
+other_return = ["10:00", "21:00"]  # retour un autre jour (samedi, lundi posé)
 
 # ---------------------------------------------------------------------------
 [digest]

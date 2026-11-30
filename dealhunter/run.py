@@ -90,15 +90,21 @@ def enrich_weekends(cfg: Config, deals: list) -> None:
         out_opts = sk.flight_options(m["src"], m["dst"], d1)
         back_opts = sk.flight_options(m["dst"], cfg.home, d2)
         leave = []
-        if d1.weekday() in workdays:
+        friday_ok = wk.get("friday_flexible", True)
+        if d1.weekday() in workdays and not (d1.weekday() == 4 and friday_ok):
+            # Thursday (or another weekday): leave after work, no afternoon off
             out, _ = choose_flight(out_opts, after, "23:30")
             if not out:
-                out, _ = choose_flight(out_opts, "08:00", "23:30")
+                out, _ = choose_flight(out_opts, "07:00", "23:30")
                 if out:
                     leave.append(f"{JOURS_ABR[d1.weekday()]} {'après-midi' if out['dep'] >= '12:00' else 'journée'}")
         else:
-            out, _ = choose_flight(out_opts, "08:00", "22:00")
-        back, _ = choose_flight(back_opts, "09:00", "23:00")
+            # Friday (taken off if needed) or weekend: any reasonable time, cheapest first
+            out, _ = choose_flight(out_opts, "07:00", "23:00")
+            if out and d1.weekday() in workdays and out["dep"] < after:
+                leave.append(f"{JOURS_ABR[d1.weekday()]}")
+        win = wk.get("sunday_return", ["11:00", "20:30"]) if d2.weekday() == 6 else wk.get("other_return", ["10:00", "21:00"])
+        back, _ = choose_flight(back_opts, win[0], win[1])
         if back and d2.weekday() in workdays:
             leave.append(f"{JOURS_ABR[d2.weekday()]}")
         found = [x["airline"] for x in (out, back) if x and x.get("airline")]
