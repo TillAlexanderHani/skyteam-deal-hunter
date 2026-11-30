@@ -89,22 +89,23 @@ def enrich_weekends(cfg: Config, deals: list) -> None:
         d1, d2 = dt.date.fromisoformat(m["d1"]), dt.date.fromisoformat(m["d2"])
         out_opts = sk.flight_options(m["src"], m["dst"], d1)
         back_opts = sk.flight_options(m["dst"], cfg.home, d2)
-        leave = []
+        leave, notes = [], []
         friday_ok = wk.get("friday_flexible", True)
+        extra = float(wk.get("max_extra_pct", 15))
         if d1.weekday() in workdays and not (d1.weekday() == 4 and friday_ok):
-            # Thursday (or another weekday): leave after work, no afternoon off
-            out, _ = choose_flight(out_opts, after, "23:30")
+            # Thursday: prefer leaving late afternoon; otherwise the best flight, with a gentle note
+            out, _ = choose_flight(out_opts, after, "23:30", extra)
             if not out:
-                out, _ = choose_flight(out_opts, "07:00", "23:30")
+                out, _ = choose_flight(out_opts, "07:00", "23:30", extra)
                 if out:
-                    leave.append(f"{JOURS_ABR[d1.weekday()]} {'après-midi' if out['dep'] >= '12:00' else 'journée'}")
+                    notes.append(f"départ {JOURS_ABR[d1.weekday()]} {hhmm(out['dep'])}, à caler avec le travail")
         else:
             # Friday (taken off if needed) or weekend: any reasonable time, cheapest first
-            out, _ = choose_flight(out_opts, "07:00", "23:00")
+            out, _ = choose_flight(out_opts, "07:00", "23:00", extra)
             if out and d1.weekday() in workdays and out["dep"] < after:
                 leave.append(f"{JOURS_ABR[d1.weekday()]}")
         win = wk.get("sunday_return", ["11:00", "20:30"]) if d2.weekday() == 6 else wk.get("other_return", ["10:00", "21:00"])
-        back, _ = choose_flight(back_opts, win[0], win[1])
+        back, _ = choose_flight(back_opts, win[0], win[1], extra)
         if back and d2.weekday() in workdays:
             leave.append(f"{JOURS_ABR[d2.weekday()]}")
         found = [x["airline"] for x in (out, back) if x and x.get("airline")]
@@ -118,7 +119,8 @@ def enrich_weekends(cfg: Config, deals: list) -> None:
         if out and back:
             d.lines.append(f"Aller {JOURS_ABR[d1.weekday()]} {hhmm(out['dep'])} → {hhmm(out['arr'])} · "
                            f"retour {JOURS_ABR[d2.weekday()]} {hhmm(back['dep'])} → {hhmm(back['arr'])}")
-            d.lines.append("Compatible boulot" if not leave else "À poser : " + ", ".join(leave))
+            status = ("À poser : " + ", ".join(leave)) if leave else "Compatible boulot"
+            d.lines.append(status + (" · " + "; ".join(notes) if notes else ""))
             total = round(out["price"] + back["price"])
             if total > m.get("price", 0) + 5:
                 d.lines.append(f"{n_(total)} € avec ces horaires")
