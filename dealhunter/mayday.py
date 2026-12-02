@@ -134,21 +134,28 @@ class Mayday:
                 usual[cabin] = self.usual(store, cabin, dest, prices, today)
                 if prices:
                     store.record_min(KIND, cabin, "LONBOD", dest, statistics.median(prices), today)
+            # premium cabins are compared with the CHEAPEST economy fare found on this route (strict),
+            # not with the usual economy price (which peak months inflate)
+            eco_low = min((t["price"] for t in best.get("economy", [])), default=None)
+            found = []
             for cabin, pw in best.items():
                 if not pw:
                     continue
                 t = min(pw, key=lambda x: x["price"])
-                why = self.verdict(cabin, t["price"], usual[cabin], usual.get("economy"))
-                log.info("mayday %s %-8s best %5.0f € usual %s eco %s -> %s", dest, cabin, t["price"],
+                why = self.verdict(cabin, t["price"], usual[cabin], eco_low)
+                log.info("%s %-8s best %5.0f € usual %s cheapest eco %s -> %s", dest, cabin, t["price"],
                          f"{usual[cabin]:.0f}" if usual[cabin] else "-",
-                         f"{usual['economy']:.0f}" if usual.get("economy") else "-", why or "no")
+                         f"{eco_low:.0f}" if eco_low else "-", why or "no")
                 if not why:
                     continue
                 key = f"mayday|{cabin}|{dest}|{t['window']}"
                 if not store.should_alert(key, t["price"], 10, 7, now):
                     continue
-                t.update(why=why, usual=usual[cabin], eco=usual.get("economy"), key=key)
-                alerts.append(t)
+                t.update(why=why, usual=usual[cabin], eco=eco_low, key=key)
+                found.append(t)
+            if found:   # one alert per destination: the most striking one
+                alerts.append(min(found, key=lambda a: a["price"] / (a["usual"] or a["price"])
+                                  if a["why"] == "below_usual" else a["price"] / (1.6 * a["eco"])))
         log.info("mayday: %d calls, %d ok, %d failed, %d alerts", self.calls, self.breaker.ok,
                  self.breaker.failed, len(alerts))
         return alerts
@@ -162,7 +169,7 @@ def message(cfg: Config, a: dict) -> str:
     e = lambda x: html.escape(str(x), quote=False)  # noqa: E731
     o, d = cfg.city_name(cfg.city_of(a["origin"])), cfg.city_name(a["dest"])
     if a["why"] == "near_eco":
-        why = f"au prix d'un billet éco (l'éco coûte ~{n(a['eco'])} € sur cette ligne)"
+        why = f"presque au prix d'un billet éco (le moins cher en éco : {n(a['eco'])} € sur cette ligne)"
     else:
         pct = 100 * (1 - a["price"] / a["usual"])
         why = f"−{pct:.0f} % sous le prix habituel de cette ligne (~{n(a['usual'])} €)"
