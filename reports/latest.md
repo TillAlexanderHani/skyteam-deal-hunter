@@ -1,4 +1,4 @@
-# Deal Hunter · Londres — ven 4 déc. 09:55 UTC
+# Deal Hunter · Londres — ven 4 déc. 20:50 UTC
 
 ## Anomalies flying blue · miles
 
@@ -9,10 +9,16 @@ A/R dès 16 000 miles + 129 € · Eurostar jusqu’à Paris
 [Aller](https://seats.aero/search?date=2027-01-15&origins=CDG&destinations=EVN&applicable_cabin=economy&sources=flyingblue&min_seats=1) · [Retour](https://seats.aero/search?date=2027-01-27&origins=EVN&destinations=CDG&applicable_cabin=economy&sources=flyingblue&min_seats=1)
 
 **Paris ⇄ Erevan · Business · Air France**  
-Anomalie — 20 000 miles + 140 € l'aller (habituellement ~57 000, −65 %)  
+Anomalie — 20 000 miles + 140 € l'aller (habituellement ~55 500, −64 %)  
 Aller 15, 26 janv. — Retour 27 janv.  
 A/R dès 40 000 miles + 197 € · Eurostar jusqu’à Paris  
 [Aller](https://seats.aero/search?date=2027-01-15&origins=CDG&destinations=EVN&applicable_cabin=business&sources=flyingblue&min_seats=1) · [Retour](https://seats.aero/search?date=2027-01-27&origins=EVN&destinations=CDG&applicable_cabin=business&sources=flyingblue&min_seats=1)
+
+**Paris ⇄ Austin · Business · KLM**  
+Anomalie — 60 000 miles + 534 € l'aller (habituellement ~142 000, −58 %, le plus bas depuis 8 j)  
+Aller 14 janv. — Retour 25 janv.  
+A/R dès 120 000 miles + 860 € · Eurostar jusqu’à Paris (depuis Londres : 60 000 miles + 730 €)  
+[Aller](https://seats.aero/search?date=2027-01-14&origins=CDG&destinations=AUS&applicable_cabin=business&sources=flyingblue&min_seats=1) · [Retour](https://seats.aero/search?date=2027-01-25&origins=AUS&destinations=CDG&applicable_cabin=business&sources=flyingblue&min_seats=1)
 
 **Londres ⇄ Los Angeles · Business · Air France**  
 Anomalie — 60 000 miles + 728 € l'aller (habituellement ~127 000, −53 %, le plus bas depuis 8 j)  
@@ -23,17 +29,11 @@ A/R dès 187 000 miles + 1 014 €
 **Londres → Miami · Business · Air France**  
 Anomalie — 45 000 miles + 700 € l'aller (habituellement ~114 000, −61 %)  
 6 déc. · 11, 12, 18 janv.  
-A/R dès 162 000 miles + 1 045 €  
+A/R dès 162 000 miles + 1 043 €  
 [Voir sur seats.aero](https://seats.aero/search?date=2026-12-06&origins=LHR&destinations=MIA&applicable_cabin=business&sources=flyingblue&min_seats=1)
 
-**Paris → Austin · Business · KLM**  
-Anomalie — 60 000 miles + 534 € l'aller (habituellement ~142 000, −58 %, le plus bas depuis 8 j)  
-14 janv.  
-A/R dès 120 000 miles + 860 € · Eurostar jusqu’à Paris (depuis Londres : 60 000 miles + 730 €)  
-[Voir sur seats.aero](https://seats.aero/search?date=2027-01-14&origins=CDG&destinations=AUS&applicable_cabin=business&sources=flyingblue&min_seats=1)
-
 **Dubaï → Amsterdam · Économie · LY**  
-Anomalie — 26 000 miles + 37 € l'aller (habituellement ~57 500, −55 %, le plus bas depuis 8 j)  
+Anomalie — 26 000 miles + 37 € l'aller (habituellement ~57 000, −54 %, le plus bas depuis 8 j)  
 17 janv.  
 A/R dès 50 000 miles + 340 € · Arrivée à Amsterdam, puis Eurostar (depuis Londres : 25 000 miles + 100 €)  
 [Voir sur seats.aero](https://seats.aero/search?date=2027-01-17&origins=DXB&destinations=AMS&applicable_cabin=economy&sources=flyingblue&min_seats=1)
@@ -51,9 +51,9 @@ Eurostar jusqu’à Paris
 [Voir sur seats.aero](https://seats.aero/search?date=2027-01-08&origins=CDG&destinations=DSS&applicable_cabin=economy&sources=flyingblue&min_seats=1)
 
 **Londres → San Francisco · Business · KLM**  
-Anomalie — 60 000 miles + 701 € l'aller (habituellement ~111 000, −46 %, le plus bas depuis 8 j)  
+Anomalie — 60 000 miles + 700 € l'aller (habituellement ~111 000, −46 %, le plus bas depuis 8 j)  
 14, 15 déc.  
-A/R dès 174 000 miles + 1 025 €  
+A/R dès 174 500 miles + 1 014 €  
 [Voir sur seats.aero](https://seats.aero/search?date=2026-12-14&origins=LHR&destinations=SFO&applicable_cabin=business&sources=flyingblue&min_seats=1)
 
 **Paris → Xiamen · Économie · Vietnam Airlines / Xiamen Air**  
