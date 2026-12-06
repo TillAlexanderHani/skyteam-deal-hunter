@@ -12,7 +12,7 @@ history_days = 60                  # durée de conservation de l'historique des 
 # ---------------------------------------------------------------------------
 [awards]
 program = "flyingblue"
-cabins = ["economy", "business"]
+cabins = ["premium", "business"]   # en éco, le cash est presque toujours plus rentable que les miles
 max_stops = 1
 longhaul_min_km = 3000             # en dessous ce n'est pas un long-courrier
 network_hubs = ["CDG", "AMS", "LHR"]   # le réseau Flying Blue est découvert depuis ces aéroports
@@ -23,6 +23,7 @@ mile_value_eur = 0.011             # valeur d'un mile pour comparer cash et mile
 transfer_ratio = 0.8               # Amex France -> Flying Blue = 5:4
 
 [awards.anomaly]
+require_return = true              # seulement si un retour en miles existe aussi (4 à 21 nuits)
 # Prix / plancher habituel pour cette distance et cette cabine (calibré sur les prix réels).
 # 0.55 en business = au moins 45 % sous le plancher. Ex. Tahiti business à 60 000 miles = 0,47.
 max_ratio = { economy = 0.42, premium = 0.50, business = 0.55, first = 0.55 }
@@ -70,7 +71,9 @@ first = [20, 40, 50, 60]
 # ---------------------------------------------------------------------------
 [weekend]
 enabled = true
-horizon_days = 120
+horizon_days = 300                 # ~10 mois : les 2 prochains mois à chaque scan, les suivants par roulement
+rotate_far = true
+far_days = 90                      # au moins un week-end à plus de 3 mois dans le message, s'il y en a un bon
 out_days = [3, 4]                  # 0=lundi ... 6=dimanche : jeudi, vendredi
 back_days = [6, 0]                 # dimanche, lundi
 min_nights = 2

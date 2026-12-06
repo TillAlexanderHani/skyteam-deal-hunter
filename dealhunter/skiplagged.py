@@ -73,11 +73,25 @@ class Skiplagged:
             c += dt.timedelta(days=61)
         return out
 
+    def todays_centres(self, today: dt.date) -> list[dt.date]:
+        """The next two months every run; one further 2-month block in rotation (each one every few
+        days), so a 10-month horizon costs the same number of calls as a 4-month one."""
+        allc = self.centres(today)
+        if len(allc) <= 2 or not self.cfg.weekend.get("rotate_far", True):
+            return allc
+        far = allc[1:]
+        return [allc[0], far[today.toordinal() % len(far)]]
+
+    @property
+    def scanned_ranges(self) -> list[tuple[dt.date, dt.date]]:
+        today = dt.date.today()
+        return [(c - dt.timedelta(days=30), c + dt.timedelta(days=30)) for c in self.todays_centres(today)]
+
     def _route(self, src: str, dst: str, days: list[int] | None) -> list[Leg]:
         today = dt.date.today()
         last = today + dt.timedelta(days=self.horizon)
         legs: list[Leg] = []
-        for centre in self.centres(today):
+        for centre in self.todays_centres(today):
             if self.breaker.open:
                 break
             self.calls += 1

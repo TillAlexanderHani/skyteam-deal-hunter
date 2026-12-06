@@ -153,6 +153,8 @@ def award_deals(cfg: Config, legs: list[Leg], store: Store, today: dt.date) -> l
         lines.append(" — ".join(dates))
         tail = []
         rt = cheapest_return(daily, cabin, far, cfg.home_group)
+        if an.get("require_return", False) and not rt:
+            continue    # a one-way award with no way back in miles is not a deal
         if rt:
             tail.append(f"A/R dès {n(rt[0])} miles + {n(rt[1])} €")
         if main_home != cfg.home:
@@ -178,6 +180,24 @@ def award_deals(cfg: Config, legs: list[Leg], store: Store, today: dt.date) -> l
     log.info("award anomalies: %d routes flagged, %d deals (models %s)", len(flagged), len(deals),
              {c: (round(a, 1), round(b, 3)) for c, (a, b) in models.items()})
     return deals
+
+
+def diversify(deals: list[Deal], today: dt.date, far_days: int = 90) -> list[Deal]:
+    """Best first, then spread over different months, with one far-ahead weekend early in the list."""
+    def month(d: Deal):
+        return d.meta.get("d1", "")[:7]
+    out, months = [], set()
+    far = next((d for d in deals if d.meta.get("d1") and
+                (dt.date.fromisoformat(d.meta["d1"]) - today).days > far_days), None)
+    for d in deals:
+        if len(out) == 1 and far is not None and far not in out:
+            out.append(far)
+            months.add(month(far))
+        if d in out or month(d) in months:
+            continue
+        out.append(d)
+        months.add(month(d))
+    return out + [d for d in deals if d not in out]
 
 
 def cheapest_return(daily, cabin, far, homes, min_n=4, max_n=21):
@@ -320,5 +340,6 @@ def weekend_deals(cfg: Config, legs: list[Leg], store: Store, today: dt.date, re
         deal.meta = {"src": o.origin, "dst": o.dest, "d1": d1.isoformat(), "d2": d2.isoformat(), "price": total}
         deals.append(deal)
     deals.sort(key=lambda x: x.ratio)
+    deals = diversify(deals, today, int(w.get("far_days", 90)))
     log.info("weekends: %d deals", len(deals))
     return deals

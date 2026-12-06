@@ -219,3 +219,30 @@ class MaydayRulesTest(unittest.TestCase):
         self.assertEqual(m.verdict("business", 1600, 2800, 600), "below_usual")   # -43 % and <= 3 x eco
         self.assertIsNone(m.verdict("business", 1900, 2800, 600))                 # -32 %: not enough
         self.assertIsNone(m.verdict("business", 1600, 2800, 450))                 # -43 % but 3.6 x eco
+
+
+class LongerHorizonTest(unittest.TestCase):
+    def test_far_months_rotate_and_near_always_scanned(self):
+        from dealhunter.skiplagged import Skiplagged
+        c = Config(ROOT / "config.toml")
+        sk = Skiplagged(c)
+        today = dt.date(2026, 12, 6)
+        allc = sk.centres(today)
+        self.assertGreaterEqual(len(allc), 5)                       # ~10 months
+        seen = set()
+        for k in range(len(allc)):
+            cs = sk.todays_centres(today + dt.timedelta(days=k))
+            self.assertEqual(len(cs), 2)
+            seen.add((cs[1] - (today + dt.timedelta(days=k))).days)
+        self.assertGreaterEqual(len(seen), 3)                       # different far blocks over the days
+
+    def test_weekends_spread_over_months_with_one_far(self):
+        from dealhunter.deals import diversify
+        from dealhunter.models import Deal
+        def deal(d1, ratio):
+            x = Deal("weekend", d1, 1, ratio, d1, ["x"])
+            x.meta = {"d1": d1}
+            return x
+        ds = [deal("2027-01-08", .2), deal("2027-01-15", .25), deal("2027-02-05", .3), deal("2027-06-04", .4)]
+        out = diversify(ds, dt.date(2026, 12, 6))
+        self.assertEqual([d.meta["d1"] for d in out[:3]], ["2027-01-08", "2027-06-04", "2027-02-05"])

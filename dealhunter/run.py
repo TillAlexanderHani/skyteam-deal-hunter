@@ -178,10 +178,13 @@ def main(argv: list[str] | None = None) -> int:
     network = sa.network(ROOT / "state" / "network.json")
     stats: dict[str, int] = {}
 
+    scanned_ranges: list = []
+
     def scan_weekend_cash() -> list[Leg]:
         sk = Skiplagged(cfg)
         legs = sk.scan(weekend_pairs(cfg))
         stats["skiplagged"] = sk.calls
+        scanned_ranges.extend(sk.scanned_ranges)
         return legs
 
     def scan_skyteam() -> list[RoundTrip]:
@@ -199,10 +202,14 @@ def main(argv: list[str] | None = None) -> int:
         sky = f_sky.result() if f_sky else None
 
     # cash results are cached so the quick runs can reuse them
+    cached_week = [Leg.from_dict(x) for x in (store.get_cache("weekend_cash", max_age_days=8) or [])]
     if week_cash:
+        # months not scanned today keep their prices from the last scan that covered them
+        fresh = lambda d: any(a <= d <= b for a, b in scanned_ranges)  # noqa: E731
+        week_cash = week_cash + [l for l in cached_week if not fresh(l.date) and l.date > today]
         store.put_cache("weekend_cash", [l.to_dict() for l in week_cash], today)
     else:
-        week_cash = [Leg.from_dict(x) for x in (store.get_cache("weekend_cash") or [])]
+        week_cash = cached_week
     cached_sky = [rt_from_dict(x) for x in (store.get_cache("skyteam_rt", max_age_days=3) or [])]
     if sky is not None:
         scanned = {t.dest_city for t in sky}
