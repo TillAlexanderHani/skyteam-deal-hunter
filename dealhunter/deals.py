@@ -156,7 +156,9 @@ def award_deals(cfg: Config, legs: list[Leg], store: Store, today: dt.date) -> l
         if an.get("require_return", False) and not rt:
             continue    # a one-way award with no way back in miles is not a deal
         if rt:
-            tail.append(f"A/R dès {n(rt[0])} miles + {n(rt[1])} €")
+            tail.append(f"Retour en miles possible : A/R dès {n(rt[0])} miles + {n(rt[1])} €")
+        else:
+            tail.append("Aller simple : pas de retour en miles trouvé (4 à 21 nuits)")
         if main_home != cfg.home:
             via = (f"Eurostar jusqu’{names.a(home_name)}" if out
                    else f"Arrivée {names.a(home_name)}, puis Eurostar")

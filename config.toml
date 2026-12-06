@@ -23,7 +23,7 @@ mile_value_eur = 0.011             # valeur d'un mile pour comparer cash et mile
 transfer_ratio = 0.8               # Amex France -> Flying Blue = 5:4
 
 [awards.anomaly]
-require_return = true              # seulement si un retour en miles existe aussi (4 à 21 nuits)
+require_return = false             # un aller simple intéressant est signalé aussi ; le message dit s'il existe un retour en miles
 # Prix / plancher habituel pour cette distance et cette cabine (calibré sur les prix réels).
 # 0.55 en business = au moins 45 % sous le plancher. Ex. Tahiti business à 60 000 miles = 0,47.
 max_ratio = { economy = 0.42, premium = 0.50, business = 0.55, first = 0.55 }
