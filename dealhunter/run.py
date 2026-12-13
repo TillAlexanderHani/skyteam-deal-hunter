@@ -151,6 +151,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dry-run", action="store_true", help="n'envoie rien, affiche le message")
     ap.add_argument("--all", action="store_true", help="ignore l'anti-doublon")
     ap.add_argument("--mayday-only", action="store_true", help="seulement la veille premium economy")
+    ap.add_argument("--probe-seats", action="store_true", help="diagnostic de l'API seats.aero Pro")
     ap.add_argument("--test-telegram", action="store_true", help="envoie un message de test et s'arrête")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args(argv)
@@ -165,6 +166,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if ok else 1
 
     cfg = Config(args.config)
+    if args.probe_seats:
+        from .partner import probe
+        return probe(cfg)
     store = Store(args.db)
     now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
     if args.mayday_only:

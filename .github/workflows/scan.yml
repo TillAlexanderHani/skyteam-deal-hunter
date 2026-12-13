@@ -17,6 +17,10 @@ on:
         description: "Renvoyer tous les deals (ignore l'anti-doublon)"
         type: boolean
         default: false
+      probe_seats:
+        description: "Diagnostic seats.aero Pro (ne scanne rien, n'envoie rien)"
+        type: boolean
+        default: false
       test_telegram:
         description: "Tester Telegram seulement (20 secondes, pas de scan)"
         type: boolean
@@ -53,8 +57,14 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python -m dealhunter --test-telegram
 
+      - name: Probe seats.aero Pro
+        if: ${{ inputs.probe_seats }}
+        env:
+          SEATS_AERO_API_KEY: ${{ secrets.SEATS_AERO_API_KEY }}
+        run: python -m dealhunter --probe-seats
+
       - name: Scan
-        if: ${{ !inputs.test_telegram }}
+        if: ${{ !inputs.test_telegram && !inputs.probe_seats }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -63,11 +73,12 @@ jobs:
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+          SEATS_AERO_API_KEY: ${{ secrets.SEATS_AERO_API_KEY }}
           MODE: ${{ github.event_name == 'schedule' && (github.event.schedule == '17 5 * * *' && 'deep' || 'quick') || inputs.mode }}
         run: python -m dealhunter --mode "$MODE" ${{ inputs.all && '--all' || '' }}
 
       - name: Save price history and report
-        if: ${{ always() && !inputs.test_telegram }}
+        if: ${{ always() && !inputs.test_telegram && !inputs.probe_seats }}
         run: |
           git config user.name "deal-hunter-bot"
           git config user.email "deal-hunter-bot@users.noreply.github.com"
