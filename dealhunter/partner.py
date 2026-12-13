@@ -59,7 +59,7 @@ class PartnerSeats:
         return None
 
     def search_raw(self, origins: list[str], dests: list[str], start: dt.date, end: dt.date,
-                   source: str = "flyingblue", max_pages: int = 10) -> list[dict]:
+                   source: str = "flyingblue", max_pages: int = 25, cabins: list[str] | None = None) -> list[dict]:
         """Cached search: one availability object per route/date, all cabins at once."""
         out, skip, cursor = [], 0, None
         seen: set = set()
@@ -67,6 +67,8 @@ class PartnerSeats:
             p = {"origin_airport": ",".join(origins), "destination_airport": ",".join(dests),
                  "start_date": start.isoformat(), "end_date": end.isoformat(), "sources": source,
                  "take": 1000, "skip": skip}
+            if cabins:
+                p["cabins"] = ",".join(cabins)    # only rows with seats in these cabins
             if cursor:
                 p["cursor"] = cursor
             data = self._get("search", p)
@@ -124,8 +126,8 @@ class PartnerSeats:
         rows: list[dict] = []
         for i in range(0, len(far), chunk):
             part = far[i:i + chunk]
-            rows += self.search_raw(homes, part, start, end)
-            rows += self.search_raw(part, homes, start, end)
+            rows += self.search_raw(homes, part, start, end, cabins=cabins)
+            rows += self.search_raw(part, homes, start, end, cabins=cabins)
         legs = self.to_legs(rows, cabins)
         log.info("seats.aero Pro: %d calls, %d availability rows, %d legs (%s, %d days)",
                  self.calls, len(rows), len(legs), "/".join(cabins), days)

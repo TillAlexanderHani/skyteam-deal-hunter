@@ -208,7 +208,10 @@ def main(argv: list[str] | None = None) -> int:
     with ThreadPoolExecutor(max_workers=3) as ex:
         f_week = ex.submit(scan_weekend_cash) if deep and cfg.weekend.get("enabled", True) else None
         f_sky = ex.submit(scan_skyteam) if deep and cfg.skyteam_cash.get("enabled", True) else None
-        if partner.available():
+        if partner.available() and not deep:
+            # long-haul awards come from the daily deep scan (seats.aero Pro); quick runs keep weekends
+            award_legs = sa.scan(award_jobs(cfg, network, longhaul=False))
+        elif partner.available():
             # seats.aero Pro: long-haul awards ~1 year ahead (one call covers all cabins);
             # the free API still serves the 60-day weekend awards
             homes_ap, far = longhaul_airports(cfg, network)

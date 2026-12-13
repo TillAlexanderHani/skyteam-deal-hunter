@@ -22,7 +22,7 @@ workers = 6
 mile_value_eur = 0.011
 # seats.aero Pro (secret SEATS_AERO_API_KEY) : miles long-courrier sur ~1 an
 pro_days = 330
-pro_max_calls = 120                # par scan ; le quota de la clé (~1 000/jour) est partagé entre projets
+pro_max_calls = 400                # scan du matin seulement ; le quota de la clé (~1 000/jour) est partagé entre projets
 min_days_ahead = 21                # pas d'anomalie long-courrier qui part dans moins de 3 semaines
 montage = true                     # aller en miles + meilleur retour (miles ou aller simple éco cash), chiffré
 min_cents_per_mile = 1.1           # écarte un deal si ton mile y vaut moins que ce qu'il te coûte             # valeur d'un mile pour comparer cash et miles
