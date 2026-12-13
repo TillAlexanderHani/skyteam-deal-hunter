@@ -17,6 +17,8 @@ from . import names
 from .names import n as n_
 from . import digest, notify
 from .config import ROOT, Config
+from . import partner
+from .montage import Montage
 from .kiwi import KiwiSkyTeam
 from .mayday import Mayday, market_message, message as mayday_message
 from .models import Leg, RoundTrip
@@ -27,16 +29,22 @@ from .store import Store
 log = logging.getLogger("dealhunter")
 
 
-def award_jobs(cfg: Config, network: list[str]) -> list[tuple[list[str], list[str], str]]:
+def longhaul_airports(cfg: Config, network: list[str]) -> tuple[list[str], list[str]]:
     aw = cfg.awards
     min_km = float(aw.get("longhaul_min_km", 3000))
-    homes = cfg.home_group
-    home_airports = {a for h in homes for a in cfg.expand(h)}
+    home_airports = [a for h in cfg.home_group for a in cfg.expand(h)]
     far = [a for a in network if a not in home_airports
            and min_km <= cfg.distance_km("PAR", a) < float("inf")]
+    return home_airports, far
+
+
+def award_jobs(cfg: Config, network: list[str], longhaul: bool = True) -> list[tuple[list[str], list[str], str]]:
+    aw = cfg.awards
+    homes = cfg.home_group
+    _, far = longhaul_airports(cfg, network)
     chunk = int(aw.get("chunk", 15))
     jobs = []
-    for cabin in aw.get("cabins", ["economy", "business"]):
+    for cabin in (aw.get("cabins", ["economy", "business"]) if longhaul else []):
         for h in homes:
             origins = cfg.expand(h)
             for i in range(0, len(far), chunk):
@@ -200,7 +208,21 @@ def main(argv: list[str] | None = None) -> int:
     with ThreadPoolExecutor(max_workers=3) as ex:
         f_week = ex.submit(scan_weekend_cash) if deep and cfg.weekend.get("enabled", True) else None
         f_sky = ex.submit(scan_skyteam) if deep and cfg.skyteam_cash.get("enabled", True) else None
-        award_legs = sa.scan(award_jobs(cfg, network))
+        if partner.available():
+            # seats.aero Pro: long-haul awards ~1 year ahead (one call covers all cabins);
+            # the free API still serves the 60-day weekend awards
+            homes_ap, far = longhaul_airports(cfg, network)
+            ps = partner.PartnerSeats(cfg, int(cfg.awards.get("pro_max_calls", 120)))
+            award_legs = ps.scan(homes_ap, far, cfg.awards.get("cabins", ["premium", "business"]),
+                                 int(cfg.awards.get("pro_days", 330)))
+            stats["seats.aero-pro"] = ps.calls
+            award_legs += sa.scan(award_jobs(cfg, network, longhaul=False))
+        else:
+            award_legs = sa.scan(award_jobs(cfg, network))
+        min_ahead = int(cfg.awards.get("min_days_ahead", 0))
+        if min_ahead:
+            soon = today + dt.timedelta(days=min_ahead)
+            award_legs = [l for l in award_legs if l.date >= soon or l.cabin == "economy"]
         stats["seats.aero"] = sa.calls
         week_cash = f_week.result() if f_week else None
         sky = f_sky.result() if f_sky else None
@@ -251,6 +273,13 @@ def main(argv: list[str] | None = None) -> int:
     # MAYDAY: the only cash alert (Flying Blue, economy/premium/business), its own Telegram messages
     if cfg.raw.get("mayday", {}).get("enabled", True):
         run_mayday(cfg, store, now, args.dry_run, stats)
+
+    # miles: outbound award + best way back (award or cash one-way), valued against the cost of a mile
+    if new.get("awards") and cfg.awards.get("montage", True):
+        mc = Montage(cfg)
+        new["awards"] = mc.apply(new["awards"], 100 * cfg.mile_value,
+                                 float(cfg.awards.get("min_cents_per_mile", 1.1)))
+        stats["kiwi-montage"] = mc.calls
 
     # week-ends: airline + flights that fit the working day (7h-17h), only for the few deals sent
     if new.get("weekend"):
