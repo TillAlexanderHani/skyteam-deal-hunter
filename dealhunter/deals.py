@@ -185,7 +185,7 @@ def award_deals(cfg: Config, legs: list[Leg], store: Store, today: dt.date) -> l
             extra = ""
             if lon:
                 lb = min(lon.values(), key=lambda l: l.miles * mv + l.taxes_eur)
-                extra = f" (depuis {me} : {n(lb.miles)} miles + {n(lb.taxes_eur)} €)"
+                extra = f" ({'depuis' if out else 'vers'} {me} : {n(lb.miles)} miles + {n(lb.taxes_eur)} €)"
             tail.append(f"Départ {'d’' if home_name[:1] in 'AEIOUY' else 'de '}{home_name} : moins de taxes"
                         f"{extra} ; {me} ⇄ {home_name} à réserver à part (~{n(pos.get(main_home, 80))} €)"
                         if out else
