@@ -17,7 +17,7 @@ from . import names
 from .names import n as n_
 from . import digest, notify
 from .config import ROOT, Config
-from . import partner
+from . import partner, promo
 from .montage import Montage
 from .kiwi import KiwiSkyTeam
 from .mayday import Mayday, market_message, message as mayday_message
@@ -160,6 +160,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--all", action="store_true", help="ignore l'anti-doublon")
     ap.add_argument("--mayday-only", action="store_true", help="seulement la veille premium economy")
     ap.add_argument("--probe-seats", action="store_true", help="diagnostic de l'API seats.aero Pro")
+    ap.add_argument("--promo-watch", action="store_true", help="surveille les promos Flying Blue en cours")
     ap.add_argument("--test-telegram", action="store_true", help="envoie un message de test et s'arrête")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args(argv)
@@ -179,6 +180,12 @@ def main(argv: list[str] | None = None) -> int:
         return probe(cfg)
     store = Store(args.db)
     now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+    if args.promo_watch:
+        msgs = promo.watch(cfg, store, now.date(), partner.PartnerSeats) if partner.available() else []
+        for m in msgs:
+            print(m) if args.dry_run else notify.telegram([m])
+        store.close()
+        return 0
     if args.mayday_only:
         run_mayday(cfg, store, now, args.dry_run, {})
         store.close()
@@ -205,6 +212,7 @@ def main(argv: list[str] | None = None) -> int:
         stats["kiwi"] = kw.calls
         return trips
 
+    promo_msgs: list[str] = []
     with ThreadPoolExecutor(max_workers=3) as ex:
         f_week = ex.submit(scan_weekend_cash) if deep and cfg.weekend.get("enabled", True) else None
         f_sky = ex.submit(scan_skyteam) if deep and cfg.skyteam_cash.get("enabled", True) else None
@@ -219,6 +227,15 @@ def main(argv: list[str] | None = None) -> int:
             award_legs = ps.scan(homes_ap, far, cfg.awards.get("cabins", ["premium", "business"]),
                                  int(cfg.awards.get("pro_days", 330)))
             stats["seats.aero-pro"] = ps.calls
+            # other European departures: Flying Blue taxes and surcharges vary a lot with the departure city
+            hubs = [h for h in cfg.awards.get("via_hubs", []) if h not in cfg.home_group]
+            if hubs:
+                ps2 = partner.PartnerSeats(cfg, int(cfg.awards.get("pro_hub_max_calls", 120)))
+                award_legs += ps2.scan([a for h in hubs for a in cfg.expand(h)], far,
+                                       cfg.awards.get("cabins", ["premium", "business"]),
+                                       int(cfg.awards.get("pro_days", 330)))
+                stats["seats.aero-pro-hubs"] = ps2.calls
+            promo_msgs = promo.detect(cfg, award_legs, store, today)
             award_legs += sa.scan(award_jobs(cfg, network, longhaul=False))
         else:
             award_legs = sa.scan(award_jobs(cfg, network))
@@ -272,6 +289,10 @@ def main(argv: list[str] | None = None) -> int:
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
             f.write(report)
+
+    # Flying Blue Promo Rewards: their own Telegram message, sent first (the seats go fast)
+    for m in promo_msgs:
+        print(m) if args.dry_run else notify.telegram([m])
 
     # MAYDAY: the only cash alert (Flying Blue, economy/premium/business), its own Telegram messages
     if cfg.raw.get("mayday", {}).get("enabled", True):

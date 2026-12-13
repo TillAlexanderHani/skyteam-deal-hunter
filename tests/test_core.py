@@ -80,7 +80,8 @@ class AwardTest(unittest.TestCase):
         self.assertTrue(ds[0].strong)
         self.assertIn("Paris → Papeete (Tahiti) · Business", ds[0].title)
         self.assertIn("Anomalie", ds[0].lines[0])
-        self.assertIn("A/R dès 190", ds[0].lines[2])
+        self.assertEqual(ds[0].meta["direction"], "out")
+        self.assertIsNotNone(ds[0].meta["award_comp"])
 
     def test_short_haul_and_normal_prices_are_ignored(self):
         c = cfg()
@@ -95,7 +96,7 @@ class AwardTest(unittest.TestCase):
         ds = D.award_deals(c, legs, store(), TODAY)
         self.assertEqual(len(ds), 1)
         self.assertFalse(ds[0].strong)
-        self.assertIn("−60 %", ds[0].lines[0])
+        self.assertIn("de 60\u202f000 à", ds[0].lines[0])
         self.assertIn("Eurostar", ds[0].lines[-1])
 
     def test_history_makes_a_route_drop_an_anomaly(self):
@@ -105,7 +106,7 @@ class AwardTest(unittest.TestCase):
         legs = [award("LHR", "JFK", TODAY + dt.timedelta(days=3), 25000, "economy")]
         ds = D.award_deals(c, legs, st, TODAY)
         self.assertEqual(len(ds), 1)
-        self.assertIn("le plus bas depuis 3 j", ds[0].lines[0])
+        self.assertIn("depuis 3 jours", " ".join(ds[0].lines))
 
 
 class CashTest(unittest.TestCase):

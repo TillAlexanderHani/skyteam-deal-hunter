@@ -26,6 +26,11 @@ pro_max_calls = 400                # scan du matin seulement ; le quota de la cl
 min_days_ahead = 21                # pas d'anomalie long-courrier qui part dans moins de 3 semaines
 montage = true                     # aller en miles + meilleur retour (miles ou aller simple éco cash), chiffré
 min_cents_per_mile = 1.1           # écarte un deal si ton mile y vaut moins que ce qu'il te coûte             # valeur d'un mile pour comparer cash et miles
+# départs depuis d'autres villes d'Europe : taxes et surcharges Flying Blue bien plus basses qu'à Londres
+via_hubs = ["BRU", "DUB", "LYS", "BOD", "NCE", "MAD", "BCN", "LIS", "GVA", "CPH", "MIL", "ROM"]
+pro_hub_max_calls = 120
+# coût estimé pour rejoindre chaque ville de départ depuis Londres (€), compté dans le choix du meilleur départ
+position_cost_eur = { PAR = 90, AMS = 90, BRU = 80, DUB = 60, LYS = 80, BOD = 80, NCE = 80, MAD = 80, BCN = 80, LIS = 90, GVA = 80, CPH = 80, MIL = 70, ROM = 80 }
 transfer_ratio = 0.8               # Amex France -> Flying Blue = 5:4
 
 [awards.anomaly]
@@ -158,3 +163,14 @@ business_ratio = 0.60              # business : 40 % sous son prix habituel...
 business_cap_vs_eco = 3.0          #   ... et au plus 3 x l'éco habituel
 business_vs_eco = 1.6              # ou business au plus 1,6 x l'éco habituel
 
+
+# ---------------------------------------------------------------------------
+# Promo Rewards Flying Blue : repérées dans les données seats.aero (lignes soudain à -20 % et plus),
+# puis surveillées toutes les 3 heures pour envoyer les nouvelles dates dès qu'elles apparaissent.
+# ---------------------------------------------------------------------------
+[promo]
+enabled = true
+price_ratio = 0.80                 # une date « en promo » : au plus 80 % du prix médian de la ligne sur 12 mois
+min_dates = 4                      # au moins 4 dates à ce prix sur une ligne
+max_alerts = 3
+watch_max_calls = 40               # budget de chaque surveillance (toutes les 3 h tant qu'une promo est en cours)
