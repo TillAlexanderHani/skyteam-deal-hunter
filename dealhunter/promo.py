@@ -13,6 +13,7 @@ go fast. So we watch the market instead of a web page:
 from __future__ import annotations
 
 import datetime as dt
+import html
 import logging
 import statistics
 from collections import defaultdict
@@ -83,35 +84,29 @@ def detect(cfg: Config, legs: list[Leg], store, today: dt.date) -> list[str]:
 
     mv = cfg.mile_value
     watch = store.get_cache(WATCH, max_age_days=30) or []
-    msgs = []
-    for (cabin, far), lines in sorted(found.items(), key=lambda x: -sum(len(c) for _, _, c in x[1])):
-        best_key, typical, cheap = min(lines, key=lambda x: min(l.miles * mv + l.taxes_eur for l in x[2].values()))
+    items = []
+    max_alerts = int(pc.get("max_alerts", 3))
+    for (cabin, far), lines in sorted(found.items(), key=lambda x: -sum(len(c) for _, _, c in x[1]))[:max_alerts]:
+        _, typical, cheap = min(lines, key=lambda x: min(l.miles * mv + l.taxes_eur for l in x[2].values()))
         best = min(cheap.values(), key=lambda l: l.miles * mv + l.taxes_eur)
         pct = 100 * (1 - best.miles / typical)
         far_name = cfg.city_name(far)
-        txt = [f"🎯 <b>Promo Flying Blue probable : {far_name}</b> · {CABIN_FR.get(cabin, cabin)}",
-               f"{n(best.miles)} miles + {n(best.taxes_eur)} € (en général ~{n(round(typical / 500) * 500)}, "
-               f"−{pct:.0f} %) · au prix de tes miles ≈ {n(best.miles * mv + best.taxes_eur)} € tout compris"]
-        for key, _, ch in sorted(lines, key=lambda x: (x[0][1], x[0][2])):
+        txt = [f"<b>{html.escape(far_name)}</b> ({CABIN_FR.get(cabin, cabin)}) · {n(best.miles)} mi + "
+               f"{n(best.taxes_eur)} € · <i>−{pct:.0f} %</i>"]
+        for key, _, ch in sorted(lines, key=lambda x: (x[0][1], x[0][2]))[:3]:
             _, direction, home, _ = key
-            way = (f"{cfg.city_name(home)} → {far_name}" if direction == "out"
-                   else f"{far_name} → {cfg.city_name(home)}")
-            top = sorted(ch)[:8]
-            seats = [ch[d].seats for d in top if ch[d].seats]
-            txt.append(f"{way} : {names.date_list(top, 8)}" + (f" ({len(ch)} dates)" if len(ch) > 8 else "")
-                       + ((f" · {min(seats)}-{max(seats)} places" if min(seats) != max(seats) else f" · {seats[0]} places") if seats else ""))
-        txt.append("Ces places partent vite : réserve sur airfrance.fr dès que tu vois tes dates. "
-                   "Je surveille cette promo toutes les 3 heures et je t'envoie les nouvelles dates.")
-        msgs.append("\n".join(txt))
-        if len(msgs) > int(pc.get("max_alerts", 3)):
-            break
+            way = f"{cfg.city_name(home)} →" if direction == "out" else f"→ {cfg.city_name(home)}"
+            txt.append(f"<code>{html.escape(way)} {names.date_list(sorted(ch), 6)}</code>")
+        items.append("\n".join(txt))
         for key, typ, ch in lines:
             watch = [w for w in watch if w["key"] != _k(key)]
-            watch.append({"v": 2, "key": _k(key), "level": int(ratio * typ), "until": (today + dt.timedelta(days=12)).isoformat(),
+            watch.append({"v": 2, "key": _k(key), "level": int(ratio * typ),
+                          "until": (today + dt.timedelta(days=12)).isoformat(),
                           "seen": sorted(d.isoformat() for d in ch)})
+    msgs = (["🟣 <b>PROMOS FLYING BLUE PROBABLES</b>\n\n" + "\n\n".join(items)] if items else [])
     store.put_cache(WATCH, watch, today)
     log.info("promo: %d lines compared, %d destinations look like a promo", len(state), len(found))
-    return msgs[: int(pc.get("max_alerts", 3))]
+    return msgs
 
 
 def watch(cfg: Config, store, today: dt.date, partner_cls) -> list[str]:
@@ -139,11 +134,9 @@ def watch(cfg: Config, store, today: dt.date, partner_cls) -> list[str]:
             way = (f"{cfg.city_name(home)} → {cfg.city_name(far)}" if direction == "out"
                    else f"{cfg.city_name(far)} → {cfg.city_name(home)}")
             low = min((best[x] for x in new), key=lambda l: l.miles)
-            msgs.append(f"🎯 <b>Nouvelles dates en promo · {way}</b> · {CABIN_FR.get(cabin, cabin)}\n"
-                        f"{names.date_list(new, 10)}\n"
-                        f"dès {n(low.miles)} miles + {n(low.taxes_eur)} €"
-                        + (f" · {low.seats} places" if low.seats else "") + "\nÀ réserver vite sur airfrance.fr.")
+            msgs.append(f"<b>{html.escape(way)}</b> ({CABIN_FR.get(cabin, cabin)}) · dès {n(low.miles)} mi + "
+                        f"{n(low.taxes_eur)} €\n<code>{names.date_list(new, 8)}</code>")
         w["seen"] = sorted(set(w["seen"]) | {x.isoformat() for x in best})
     store.put_cache(WATCH, items, today)
     log.info("promo watch: %d lines, %d calls, %d new alerts", len(items), ps.calls, len(msgs))
-    return msgs
+    return ["🟣 <b>PROMO FLYING BLUE · nouvelles dates</b>\n\n" + "\n\n".join(msgs)] if msgs else []

@@ -79,33 +79,26 @@ class Montage:
                 cash = self.one_way(cash_home, far, day - dt.timedelta(days=hi), day - dt.timedelta(days=lo))
             award = m.get("award_comp")
 
-            options = []   # (cost valued at your mile cost, line)
+            options = []   # (cost valued at your mile cost, line)  -- compact, for Telegram
+            other = "retour" if out else "aller"
             if award:
                 ad = dt.date.fromisoformat(award["date"])
                 a_cab = CABIN_FR.get(award["cabin"], award["cabin"])
                 miles, taxes = m["miles"] + award["miles"], m["taxes"] + award["taxes"]
-                d1, d2 = (day, ad) if out else (ad, day)
-                c1, c2 = (cab, a_cab) if out else (a_cab, cab)
+                nights = abs((ad - day).days)
                 options.append((miles * mv + taxes,
-                                f"Aller-retour tout en miles : aller {c1} {names.day(d1)} + retour {c2} {names.day(d2)} "
-                                f"({(d2 - d1).days} nuits) = {n(miles)} miles + {n(taxes)} €"))
+                                f"A/R tout en miles : {n(miles)} mi + {n(taxes)} € "
+                                f"({other} {a_cab} {names.day(ad)}, {nights} nuits)"))
             if cash:
                 total = m["taxes"] + cash["price"]
-                who = f"{names.airlines(cash['carriers'])}, {names.day(cash['date'])}"
-                if out:
-                    txt = (f"Aller en miles + retour cash : aller {cab} en miles {names.day(day)} + retour éco {n(cash['price'])} € "
-                           f"({who}) = {n(m['miles'])} miles + {n(total)} €")
-                else:
-                    txt = (f"Aller cash + retour en miles : aller éco {n(cash['price'])} € ({who}) + retour {cab} en miles "
-                           f"{names.day(day)} = {n(m['miles'])} miles + {n(total)} €")
-                options.append((m["miles"] * mv + total, txt))
+                options.append((m["miles"] * mv + total,
+                                f"{other.capitalize()} éco cash {n(cash['price'])} € "
+                                f"({names.airlines(cash['carriers'])}, {names.day(cash['date'])}) "
+                                f"→ {n(m['miles'])} mi + {n(total)} €"))
             options.sort(key=lambda x: x[0])
             if not options:   # a great one-way stays a deal: just say the other way is to be organised
-                options = [(0, f"{'Retour' if out else 'Aller'} à organiser à part : rien de simple trouvé "
-                               f"entre {lo} et {hi} nuits")]
-            lines = [("" if i == 0 else "Ou : ") + txt
-                     + (" (le plus malin)" if i == 0 and len(options) > 1 else "")
-                     for i, (_, txt) in enumerate(options)]
+                options = [(0, f"{other.capitalize()} à organiser à part (rien de simple en {lo}-{hi} nuits)")]
+            lines = [("↩️ " if i == 0 else "   ou ") + txt for i, (_, txt) in enumerate(options[:2])]
 
             # what the anomaly leg is worth: the same one-way, same cabin, same day, paid in cash
             o_, d_ = (home, far) if out else (far, home)
@@ -115,8 +108,8 @@ class Montage:
                 if v < min_cents:
                     log.info("montage: drop %s (mile worth %.1f c€ < %.1f)", d.title, v, min_cents)
                     continue
-                lines.append(f"Ce trajet en {cab} coûte ~{n(ref['price'])} € en cash → ton mile vaut {v:.1f} c€, "
-                             f"{v / mile_cost_cents:.1f} × ce qu'il te coûte ({mile_cost_cents:.1f} c€)".replace(".", ","))
+                lines.append(f"💶 1 mile = {v:.1f} c€ ({v / mile_cost_cents:.1f}× ton coût) · "
+                             f"ce trajet en cash ~{n(ref['price'])} €".replace(".", ","))
             d.lines.extend(lines)
             kept.append(d)
         log.info("montage: %d Kiwi calls, %d/%d award deals kept", self.calls, len(kept), len(deals))

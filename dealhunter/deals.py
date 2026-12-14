@@ -151,27 +151,20 @@ def award_deals(cfg: Config, legs: list[Leg], store: Store, today: dt.date) -> l
         # "anomaly" only if it is also far below what this very line usually costs over the year
         if main["n_seen"] >= 5 and main["floor"] > 0.75 * main["typical"]:
             main["strong"] = False
-        tag = "Anomalie — " if main["strong"] else ""
-        hi = (f"{n(main['cap'])}+" if main["hi"] > main["cap"] else n(round_to(main["hi"], 500)))
-        typ = (f"le plus souvent plus de {n(main['cap'])}" if main["typical"] >= main["cap"]
-               else f"en général ~{n(round_to(main['typical'], 500))}")
-        rng = (f"sur 12 mois : de {n(main['floor'])} à {hi} miles, {typ}" if main["n_seen"] >= 5
-               else f"en général ~{n(round_to(main['usual'], 500))} miles")
-        lines = [f"{tag}{n(main['floor'])} miles + {n(first.taxes_eur)} € l'aller ({rng})"]
-        if main["n_seen"] >= 20 and main["n_floor"] <= max(3, main["n_seen"] // 20):
-            lines.append(f"Ce prix-là : {main['n_floor']} jour{'s' if main['n_floor'] > 1 else ''} sur "
-                         f"{main['n_seen']} disponibles dans l'année, le plancher de la ligne")
-        elif main["r_hist"] is not None and main["r_hist"] <= hist_ratio:
-            lines.append(f"Le plus bas vu sur cette ligne depuis {main['n_days']} jours")
+        # compact Telegram format: price + yearly context, dates, then (montage) the way back and the value
+        usual = (f"d'habitude {n(main['cap'])}+" if main["typical"] >= main["cap"]
+                 else f"d'habitude ~{n(round_to(main['typical'], 500))}") if main["n_seen"] >= 5 \
+            else f"d'habitude ~{n(round_to(main['usual'], 500))}"
+        rare = (f" · {main['n_floor']} j/an à ce prix" if main["n_seen"] >= 20
+                and main["n_floor"] <= max(3, main["n_seen"] // 20) else "")
+        lines = [f"{'🔥 ' if main['strong'] else ''}{n(main['floor'])} mi + {n(first.taxes_eur)} € l'aller · "
+                 f"{usual}{rare}"]
         dates = []
         if out:
-            dates.append(("Aller " if back else "") + names.date_list([x.date for x in out[1]["legs"]], 6))
+            dates.append(("aller " if back else "") + names.date_list([x.date for x in out[1]["legs"]], 5))
         if back:
-            b_legs = back[1]["legs"]
-            label = "Retour " if out else ""
-            extra = (f" ({n(back[1]['floor'])} mi)" if out and back[1]["floor"] != main["floor"] else "")
-            dates.append(label + names.date_list([x.date for x in b_legs], 6) + extra)
-        lines.append(" — ".join(dates))
+            dates.append(("retour " if out else "") + names.date_list([x.date for x in back[1]["legs"]], 5))
+        lines.append("📅 " + " · ".join(dates))
         tail = []
         lo, hi_n = return_window(cfg, cfg.distance_km(main_home, far))
         if out:
@@ -185,18 +178,16 @@ def award_deals(cfg: Config, legs: list[Leg], store: Store, today: dt.date) -> l
             extra = ""
             if lon:
                 lb = min(lon.values(), key=lambda l: l.miles * mv + l.taxes_eur)
-                extra = f" ({'depuis' if out else 'vers'} {me} : {n(lb.miles)} miles + {n(lb.taxes_eur)} €)"
-            tail.append(f"Départ {'d’' if home_name[:1] in 'AEIOUY' else 'de '}{home_name} : moins de taxes"
-                        f"{extra} ; {me} ⇄ {home_name} à réserver à part (~{n(pos.get(main_home, 80))} €)"
-                        if out else
-                        f"Arrivée {names.a(home_name)} : moins de taxes{extra} ; {home_name} → {me} à réserver à part")
+                extra = f" (Londres : {n(lb.miles)} mi + {n(lb.taxes_eur)} €)"
+            tail.append(f"📍 Moins de taxes {'au départ' if out else 'à l’arrivée'} "
+                        f"{'d’' if home_name[:1] in 'AEIOUY' else 'de '}{home_name}{extra}"
+                        f" + trajet ~{n(pos.get(main_home, 80))} €")
         elif main_home != cfg.home:
-            via = (f"Eurostar jusqu’{names.a(home_name)}" if out
-                   else f"Arrivée {names.a(home_name)}, puis Eurostar")
+            via = f"📍 Eurostar {'jusqu’' + names.a(home_name) if out else 'depuis ' + home_name}"
             lon = daily.get((cabin, "out" if out else "back", cfg.home, far))
             if lon:
                 lb = min(lon.values(), key=lambda l: (l.miles, l.taxes_eur))
-                via += f" (depuis Londres : {n(lb.miles)} miles + {n(lb.taxes_eur)} €)"
+                via += f" (Londres : {n(lb.miles)} mi + {n(lb.taxes_eur)} €)"
             tail.append(via)
         if tail:
             lines.append(" · ".join(tail))
@@ -207,8 +198,6 @@ def award_deals(cfg: Config, legs: list[Leg], store: Store, today: dt.date) -> l
                           title, lines, links))
         deals[-1].strong = main["strong"]
         deals[-1].both = bool(out and back)
-        if set(first.carriers) - {"AF", "KL"}:
-            deals[-1].lines.insert(1, f"Vol {carriers}, réservable avec tes miles Flying Blue sur airfrance.fr")
         deals[-1].meta = {"cabin": cabin, "far": far, "home": main_home, "direction": "out" if out else "back",
                           "date": d_main.isoformat(), "miles": main["floor"], "taxes": main_leg.taxes_eur,
                           "window": [lo, hi_n], "award_comp": comp,
