@@ -97,7 +97,7 @@ class AwardTest(unittest.TestCase):
         self.assertEqual(len(ds), 1)
         self.assertFalse(ds[0].strong)
         self.assertIn("d'habitude 120\u202f000+", ds[0].lines[0])
-        self.assertIn("Eurostar", ds[0].lines[-1])
+        self.assertNotIn("Eurostar", " ".join(ds[0].lines))
 
     def test_history_makes_a_route_drop_an_anomaly(self):
         c, st = cfg(), store()

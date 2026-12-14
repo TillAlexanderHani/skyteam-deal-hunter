@@ -51,7 +51,8 @@ def _k(key: tuple) -> str:
     return "|".join(key)
 
 
-def detect(cfg: Config, legs: list[Leg], store, today: dt.date) -> list[str]:
+def find(cfg: Config, legs: list[Leg], store, today: dt.date) -> list[dict]:
+    """Probable promos, best first: {cabin, far, miles, taxes, pct, ways: [(direction, home, dates)]}."""
     pc = cfg.raw.get("promo", {})
     if not pc.get("enabled", True):
         return []
@@ -90,23 +91,32 @@ def detect(cfg: Config, legs: list[Leg], store, today: dt.date) -> list[str]:
         _, typical, cheap = min(lines, key=lambda x: min(l.miles * mv + l.taxes_eur for l in x[2].values()))
         best = min(cheap.values(), key=lambda l: l.miles * mv + l.taxes_eur)
         pct = 100 * (1 - best.miles / typical)
-        far_name = cfg.city_name(far)
-        txt = [f"<b>{html.escape(far_name)}</b> ({CABIN_FR.get(cabin, cabin)}) · {n(best.miles)} mi + "
-               f"{n(best.taxes_eur)} € · <i>−{pct:.0f} %</i>"]
-        for key, _, ch in sorted(lines, key=lambda x: (x[0][1], x[0][2]))[:3]:
-            _, direction, home, _ = key
-            way = f"{cfg.city_name(home)} →" if direction == "out" else f"→ {cfg.city_name(home)}"
-            txt.append(f"<code>{html.escape(way)} {names.date_list(sorted(ch), 6)}</code>")
-        items.append("\n".join(txt))
+        ways = [(key[1], key[2], sorted(ch)) for key, _, ch in sorted(lines, key=lambda x: (x[0][1], x[0][2]))]
+        items.append({"cabin": cabin, "far": far, "miles": best.miles, "taxes": best.taxes_eur, "pct": pct,
+                      "ways": ways})
         for key, typ, ch in lines:
             watch = [w for w in watch if w["key"] != _k(key)]
             watch.append({"v": 2, "key": _k(key), "level": int(ratio * typ),
                           "until": (today + dt.timedelta(days=12)).isoformat(),
                           "seen": sorted(d.isoformat() for d in ch)})
-    msgs = (["🟣 <b>PROMOS FLYING BLUE PROBABLES</b>\n\n" + "\n\n".join(items)] if items else [])
     store.put_cache(WATCH, watch, today)
     log.info("promo: %d lines compared, %d destinations look like a promo", len(state), len(found))
-    return msgs
+    return items
+
+
+def detect(cfg: Config, legs: list[Leg], store, today: dt.date) -> list[str]:
+    """Telegram: all probable promos in one message, in their own style."""
+    items = find(cfg, legs, store, today)
+    blocks = []
+    for it in items:
+        txt = [f"<b>{html.escape(cfg.city_name(it['far']))}</b> ({CABIN_FR.get(it['cabin'], it['cabin'])}) · "
+               f"{n(it['miles'])} mi + {n(it['taxes'])} € · <i>−{it['pct']:.0f} %</i>"]
+        for direction, home, dates in it["ways"][:3]:
+            way = f"{cfg.city_name(home)} →" if direction == "out" else f"→ {cfg.city_name(home)}"
+            txt.append(f"<code>{html.escape(way)} {names.date_list(dates, 6)}</code>")
+        blocks.append("\n".join(txt))
+    return ["🟣 <b>PROMOS FLYING BLUE PROBABLES</b>\n\n" + "\n\n".join(blocks)] if blocks else []
+
 
 
 def watch(cfg: Config, store, today: dt.date, partner_cls) -> list[str]:

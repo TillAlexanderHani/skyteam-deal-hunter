@@ -165,32 +165,13 @@ def award_deals(cfg: Config, legs: list[Leg], store: Store, today: dt.date) -> l
         if back:
             dates.append(("retour " if out else "") + names.date_list([x.date for x in back[1]["legs"]], 5))
         lines.append("📅 " + " · ".join(dates))
-        tail = []
         lo, hi_n = return_window(cfg, cfg.distance_km(main_home, far))
         if out:
             d_main, comp = best_complement(cfg, daily, far, "back", [x.date for x in out[1]["legs"]], lo, hi_n, homes)
         else:
             d_main, comp = best_complement(cfg, daily, far, "out", [x.date for x in back[1]["legs"]], lo, hi_n, homes)
         main_leg = next(x for x in main["legs"] if x.date == d_main)
-        if main_home in hubs:
-            me = cfg.city_name(cfg.home)
-            lon = daily.get((cabin, "out" if out else "back", cfg.home, far))
-            extra = ""
-            if lon:
-                lb = min(lon.values(), key=lambda l: l.miles * mv + l.taxes_eur)
-                extra = f" (Londres : {n(lb.miles)} mi + {n(lb.taxes_eur)} €)"
-            tail.append(f"📍 Moins de taxes {'au départ' if out else 'à l’arrivée'} "
-                        f"{'d’' if home_name[:1] in 'AEIOUY' else 'de '}{home_name}{extra}"
-                        f" + trajet ~{n(pos.get(main_home, 80))} €")
-        elif main_home != cfg.home:
-            via = f"📍 Eurostar {'jusqu’' + names.a(home_name) if out else 'depuis ' + home_name}"
-            lon = daily.get((cabin, "out" if out else "back", cfg.home, far))
-            if lon:
-                lb = min(lon.values(), key=lambda l: (l.miles, l.taxes_eur))
-                via += f" (Londres : {n(lb.miles)} mi + {n(lb.taxes_eur)} €)"
-            tail.append(via)
-        if tail:
-            lines.append(" · ".join(tail))
+        # no 'Eurostar to Amsterdam' line: getting to the departure city is your business
         links = [("Voir sur seats.aero", first.url)]
         if out and back:
             links = [("Aller", out[1]["legs"][0].url), ("Retour", back[1]["legs"][0].url)]
