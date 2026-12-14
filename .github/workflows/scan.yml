@@ -10,6 +10,10 @@ on:
     - cron: "41 1,4,7,10,13,16,22 * * *"
   workflow_dispatch:
     inputs:
+      auto:
+        description: "Lancement par cron-job.org : la tâche dépend de l'heure (UTC)"
+        type: boolean
+        default: false
       mode:
         description: "deep = miles + cash (~16 min) · quick = miles seulement (~8 min)"
         type: choice
@@ -69,8 +73,27 @@ jobs:
           SEATS_AERO_API_KEY: ${{ secrets.SEATS_AERO_API_KEY }}
         run: python -m dealhunter --probe-seats
 
+      - name: Auto (cron-job.org)
+        if: ${{ inputs.auto }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+          SEATS_AERO_API_KEY: ${{ secrets.SEATS_AERO_API_KEY }}
+        run: |
+          # 5h UTC : scan complet · 12h et 19h : scan rapide · autres heures : surveillance des promos
+          case "$(date -u +%-H)" in
+            5) python -m dealhunter --mode deep ;;
+            12|19) python -m dealhunter --mode quick ;;
+            *) python -m dealhunter --promo-watch ;;
+          esac
+
       - name: Promo watch
-        if: ${{ inputs.promo_watch || github.event.schedule == '41 1,4,7,10,13,16,22 * * *' }}
+        if: ${{ !inputs.auto && (inputs.promo_watch || github.event.schedule == '41 1,4,7,10,13,16,22 * * *') }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -78,7 +101,7 @@ jobs:
         run: python -m dealhunter --promo-watch
 
       - name: Scan
-        if: ${{ !inputs.test_telegram && !inputs.probe_seats && !inputs.promo_watch && github.event.schedule != '41 1,4,7,10,13,16,22 * * *' }}
+        if: ${{ !inputs.auto && !inputs.test_telegram && !inputs.probe_seats && !inputs.promo_watch && github.event.schedule != '41 1,4,7,10,13,16,22 * * *' }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
