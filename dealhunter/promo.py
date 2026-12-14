@@ -68,10 +68,12 @@ def detect(cfg: Config, legs: list[Leg], store, today: dt.date) -> list[str]:
         low = min((l.miles for l in cheap.values()), default=0)
         state[_k(key)] = [len(cheap), low, typical]
         p = prev.get(_k(key))
-        if not prev or len(cheap) < min_dates:
-            continue       # first scan = baseline: nothing to compare with yet
-        jump = p is None or len(cheap) >= max(2 * p[0], p[0] + min_dates)
-        lower = p is not None and p[1] and low <= 0.9 * p[1] and len(cheap) >= 3
+        if p is None or len(cheap) < min_dates:
+            continue       # a line seen for the first time is a baseline, never a promo
+        if len(cheap) > 0.4 * len(days):
+            continue       # most of the year at this price: that is the line's normal level, not a promo
+        jump = len(cheap) >= max(2 * p[0], p[0] + min_dates)
+        lower = bool(p[1]) and low <= 0.9 * p[1] and p[0] >= 1
         if jump or lower:
             found[(key[0], key[3])].append((key, typical, cheap))
     store.put_cache(STATE, state, today)
@@ -101,9 +103,11 @@ def detect(cfg: Config, legs: list[Leg], store, today: dt.date) -> list[str]:
         txt.append("Ces places partent vite : réserve sur airfrance.fr dès que tu vois tes dates. "
                    "Je surveille cette promo toutes les 3 heures et je t'envoie les nouvelles dates.")
         msgs.append("\n".join(txt))
+        if len(msgs) > int(pc.get("max_alerts", 3)):
+            break
         for key, typ, ch in lines:
             watch = [w for w in watch if w["key"] != _k(key)]
-            watch.append({"key": _k(key), "level": int(ratio * typ), "until": (today + dt.timedelta(days=12)).isoformat(),
+            watch.append({"v": 2, "key": _k(key), "level": int(ratio * typ), "until": (today + dt.timedelta(days=12)).isoformat(),
                           "seen": sorted(d.isoformat() for d in ch)})
     store.put_cache(WATCH, watch, today)
     log.info("promo: %d lines compared, %d destinations look like a promo", len(state), len(found))
@@ -112,7 +116,8 @@ def detect(cfg: Config, legs: list[Leg], store, today: dt.date) -> list[str]:
 
 def watch(cfg: Config, store, today: dt.date, partner_cls) -> list[str]:
     """Re-read only the lines of a live promo and report the new dates at the promo price."""
-    items = [w for w in (store.get_cache(WATCH, max_age_days=30) or []) if w["until"] >= today.isoformat()]
+    items = [w for w in (store.get_cache(WATCH, max_age_days=30) or [])
+             if w.get("v") == 2 and w["until"] >= today.isoformat()]
     if not items:
         log.info("promo watch: nothing to watch")
         return []
