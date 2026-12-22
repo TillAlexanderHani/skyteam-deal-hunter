@@ -129,7 +129,9 @@ def award_deals(cfg: Config, legs: list[Leg], store: Store, today: dt.date) -> l
     pos = {k: float(v) for k, v in aw.get("position_cost_eur", {}).items()}
 
     def real_cost(home, info):
-        return info["floor"] * mv + info["legs"][0].taxes_eur + (0 if home == cfg.home else pos.get(home, 80))
+        # London first: another city must save more than getting there + the home preference
+        return info["floor"] * mv + info["legs"][0].taxes_eur + \
+            (0 if home == cfg.home else pos.get(home, 80) + float(aw.get("home_preference_eur", 0)))
 
     for (cabin, direction, home, far), info in flagged.items():
         cur = groups[(cabin, far)].get(direction)
@@ -185,7 +187,10 @@ def award_deals(cfg: Config, legs: list[Leg], store: Store, today: dt.date) -> l
                           "cash_home": cfg.home if main_home in hubs else main_home}
 
     # real anomalies first, then deals bookable both ways, then the rest
-    deals.sort(key=lambda d: (0 if d.strong else 1, 0 if getattr(d, "both", False) else 1, d.ratio))
+    # real anomalies first, far-ahead trips (2+ months) before close ones, then the biggest discount
+    far_ahead = today + dt.timedelta(days=int(aw.get("prefer_days_ahead", 60)))
+    deals.sort(key=lambda d: (0 if d.strong else 1,
+                              0 if d.meta.get("date") and d.meta["date"] >= far_ahead.isoformat() else 1, d.ratio))
     log.info("award anomalies: %d routes flagged, %d deals (models %s)", len(flagged), len(deals),
              {c: (round(a, 1), round(b, 3)) for c, (a, b) in models.items()})
     return deals

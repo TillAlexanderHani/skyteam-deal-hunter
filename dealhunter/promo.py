@@ -58,6 +58,9 @@ def find(cfg: Config, legs: list[Leg], store, today: dt.date) -> list[dict]:
         return []
     ratio = float(pc.get("price_ratio", 0.80))
     min_dates = int(pc.get("min_dates", 4))
+    # a promo is only worth a message if the price itself is good, not just lower than usual
+    caps = {"economy": 25000, "premium": 45000, "business": 70000, "first": 90000}
+    caps.update({k: int(v) for k, v in pc.get("max_miles", {}).items()})
     homes = set(cfg.home_group) | set(cfg.awards.get("via_hubs", []))
     daily = _lines(cfg, legs, homes, float(cfg.awards.get("longhaul_min_km", 3000)))
     prev = store.get_cache(STATE, max_age_days=10) or {}
@@ -66,7 +69,7 @@ def find(cfg: Config, legs: list[Leg], store, today: dt.date) -> list[dict]:
         if len(days) < 15:
             continue
         typical = statistics.median(l.miles for l in days.values())
-        cheap = {d: l for d, l in days.items() if l.miles <= ratio * typical}
+        cheap = {d: l for d, l in days.items() if l.miles <= min(ratio * typical, caps.get(key[0], 70000))}
         low = min((l.miles for l in cheap.values()), default=0)
         state[_k(key)] = [len(cheap), low, typical]
         p = prev.get(_k(key))
@@ -96,7 +99,7 @@ def find(cfg: Config, legs: list[Leg], store, today: dt.date) -> list[dict]:
                       "ways": ways})
         for key, typ, ch in lines:
             watch = [w for w in watch if w["key"] != _k(key)]
-            watch.append({"v": 2, "key": _k(key), "level": int(ratio * typ),
+            watch.append({"v": 3, "key": _k(key), "level": int(ratio * typ),
                           "until": (today + dt.timedelta(days=12)).isoformat(),
                           "seen": sorted(d.isoformat() for d in ch)})
     store.put_cache(WATCH, watch, today)
@@ -122,7 +125,7 @@ def detect(cfg: Config, legs: list[Leg], store, today: dt.date) -> list[str]:
 def watch(cfg: Config, store, today: dt.date, partner_cls) -> list[str]:
     """Re-read only the lines of a live promo and report the new dates at the promo price."""
     items = [w for w in (store.get_cache(WATCH, max_age_days=30) or [])
-             if w.get("v") == 2 and w["until"] >= today.isoformat()]
+             if w.get("v") == 3 and w["until"] >= today.isoformat()]
     if not items:
         log.info("promo watch: nothing to watch")
         return []
@@ -134,7 +137,9 @@ def watch(cfg: Config, store, today: dt.date, partner_cls) -> list[str]:
         o, d = (h_ap, f_ap) if direction == "out" else (f_ap, h_ap)
         rows = ps.search_raw(o, d, today + dt.timedelta(days=1), today + dt.timedelta(days=330),
                              max_pages=3, cabins=[cabin])
-        legs = [l for l in ps.to_legs(rows, [cabin]) if l.miles <= w["level"]]
+        cap = {"economy": 25000, "premium": 45000, "business": 70000, "first": 90000}
+        cap.update({k: int(v) for k, v in cfg.raw.get("promo", {}).get("max_miles", {}).items()})
+        legs = [l for l in ps.to_legs(rows, [cabin]) if l.miles <= min(w["level"], cap.get(cabin, 70000))]
         best: dict[dt.date, Leg] = {}
         for l in legs:
             if l.date not in best or l.miles < best[l.date].miles:
