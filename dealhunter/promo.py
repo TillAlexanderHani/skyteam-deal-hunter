@@ -115,8 +115,11 @@ def detect(cfg: Config, legs: list[Leg], store, today: dt.date) -> list[str]:
         txt = [f"<b>{html.escape(cfg.city_name(it['far']))}</b> ({CABIN_FR.get(it['cabin'], it['cabin'])}) · "
                f"{n(it['miles'])} mi + {n(it['taxes'])} € · <i>−{it['pct']:.0f} %</i>"]
         for direction, home, dates in it["ways"][:3]:
-            way = f"{cfg.city_name(home)} →" if direction == "out" else f"→ {cfg.city_name(home)}"
-            txt.append(f"<code>{html.escape(way)} {names.date_list(dates, 6)}</code>")
+            # always in the order of travel: "Londres → Seattle" or "Seattle → Londres"
+            far_name = cfg.city_name(it["far"])
+            way = (f"{cfg.city_name(home)} → {far_name}" if direction == "out"
+                   else f"{far_name} → {cfg.city_name(home)}")
+            txt.append(f"<code>{html.escape(way)} : {names.date_list(dates, 6)}</code>")
         blocks.append("\n".join(txt))
     return ["🟣 <b>PROMOS FLYING BLUE PROBABLES</b>\n\n" + "\n\n".join(blocks)] if blocks else []
 
